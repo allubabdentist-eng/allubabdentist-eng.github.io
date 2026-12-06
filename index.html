@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-app-version="35">
+<html lang="ar" dir="rtl" data-app-version="36">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -56,6 +56,33 @@
 #bulkExclusions{margin:.5rem 0 1rem}
 #bulkExclusions summary{cursor:pointer;color:#80e7df;padding:.5rem 0}
 #bulkExclusions li{margin:.35rem 0}
+.topline{flex-wrap:wrap;gap:8px}
+.topline strong{flex:1;min-width:100px;overflow-wrap:anywhere}
+.topline .paybtn,.ledger .primary{background:#72efba;color:#052c22;border:0;font-weight:750}
+.topline .paybtn{font-size:16px;min-height:44px;padding:8px 18px}
+.ledger{color-scheme:dark;background:#0d1c1e;color:#fff;width:min(94vw,470px);max-height:88vh;max-height:88dvh;padding:18px;border:1px solid #386d72;border-radius:20px;line-height:1.55;overflow-wrap:anywhere;overscroll-behavior:contain}
+.ledger::backdrop{background:#000b}
+.ledger h2{font-size:20px;margin:0;color:#81eee6}
+.ledger header,.ledger .pair{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ledger header{margin-bottom:12px}
+.ledger label{display:block;margin:12px 0 5px}
+.ledger input,.ledger select,.ledger button{font:inherit;font-size:16px;border-radius:11px;min-height:46px;padding:9px 12px}
+.ledger input,.ledger select{width:100%;min-width:0;max-width:100%;background:#071113;border:1px solid #497577;color:white}
+.ledger button{cursor:pointer;flex-shrink:0}
+.ledger .primary{width:100%;margin:12px 0 6px}
+.ledger button:disabled{opacity:.48;cursor:default}
+.ledger .entry,.ledger .preview{padding:12px;margin:12px 0;border-radius:12px;background:#142c2e}
+.ledger .preview{font-size:18px;color:#81f0be;font-weight:bold}
+.ledger small,.ledger .hint,.adjusted{display:block;color:#b6ccce;font-size:14px;line-height:1.6;margin:6px 0}
+.ledger .error{color:#ffb8b8}
+.ledger .warn{color:#ffcd9a}
+.ledger .entry button{margin:5px 0 0 6px;font-size:14px}
+.ledger summary{cursor:pointer;color:#80e7df;padding:8px 0}
+.ledger .entry label{display:flex;align-items:center;gap:9px;min-height:44px;margin:0}
+.ledger input[type=radio]{width:20px;height:20px;min-height:20px;accent-color:#42e6e1}
+.ledger .sticky{position:sticky;bottom:-18px;background:#0d1c1e;padding:6px 0 16px}
+#ledgerNotice{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#b0f5d8;color:#072822;padding:13px 18px;border-radius:12px;z-index:30;pointer-events:none;box-shadow:0 5px 22px #0008}
+#openLedger{font-size:15px;color:#83f0bd;min-height:44px}
 </style>
 </head>
 <body>
@@ -86,7 +113,7 @@
  <div id="manualInfo" role="status" aria-live="polite">لا يوجد كشف يدوي.</div>
 </section>
 
- <div class="payment-help">إذا مرّ شهر على آخر تسديد يظهر الحساب المدين بالأحمر. زيادة الرصيد أو بقاؤه نفسه يحافظان على موعد المتابعة. انخفاض الرصيد المدين بالدينار أو الدولار يُحسب تسديداً ويبدأ شهراً جديداً من تاريخ رصده بالكشف. تسجيل تسديد يدوي يعتمد التاريخ الذي تحدّده. <b>جكوار/جكور مستثناة</b> لأنها تابعة لشركة النقل. تأشير التسديد لا يغيّر مبالغ كشف الديون.</div>
+ <div class="payment-help">اضغط <b>تسديد</b> يم الاسم حتى تسجّل دفعة أو تسدّد كامل رصيد العملة. يتحدّث الباقي والمجموع ورسالة واتساب على هذا الجهاز. من <b>سجل التسديدات</b> تگدر تراجع الدفعات وتتراجع عن الغلط. عند رفع كشف جديد حدّد الدفعات المحسوبة بيه. الحساب المدين يصير أحمر بعد شهر بدون تسديد، باستثناء جكوار.</div>
  <section class="financial-overview" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"><div style="border:1px solid #21494b;border-radius:13px;padding:12px;background:#10282a"><div style="font-size:13px;color:#b8c6c8">إلنا بذمة الحسابات</div><strong id="toUsIqd" style="display:block;margin-top:7px;color:#6ff0b4;font-size:18px;direction:ltr">…</strong><strong id="toUsUsd" style="display:block;margin-top:4px;font-size:15px;direction:ltr">…</strong></div><div style="border:1px solid #21494b;border-radius:13px;padding:12px;background:#10282a"><div style="font-size:13px;color:#b8c6c8">علينا للآخرين</div><strong id="weOweIqd" style="display:block;margin-top:7px;color:#ffe5a3;font-size:18px;direction:ltr">…</strong><strong id="weOweUsd" style="display:block;margin-top:4px;font-size:15px;direction:ltr">…</strong></div></section><div id="balanceSource" style="font-size:13px;color:#b8c6c8;margin-bottom:12px;line-height:1.6"></div>
  <div class="statusbar">
   <span class="pill donepill" id="sentCount">تم الإرسال: 0</span>
@@ -94,7 +121,7 @@
   <span class="pill shownpill" id="shownCount">المعروض: 0</span><span class="pill latepill" id="lateCount">🔴 بدون تسديد شهر: 0</span>
  </div>
  <input id="q" class="search" placeholder="ابحث باسم الزبون أو الرقم..." autocomplete="off">
- <div class="toolbar"><button id="sendStatements" class="toolbtn" type="button" style="background:#42e6e1;color:#081719;font-weight:750">إرسال الديون للجميع (بدون جكوار)</button><button type="button" id="shortcutSettings" class="toolbtn">إعداد واتساب الآيفون</button><button id="jagBtn" class="toolbtn">جكوار (79)</button><button id="usdBtn" class="toolbtn" type="button">حسابات الدولار ($)</button><button id="lateBtn" class="toolbtn" type="button">🔴 بدون تسديد شهر</button><button id="unsentFilter" class="toolbtn" type="button">غير المرسل فقط</button><button id="resetSent" class="toolbtn" type="button" style="border-color:#955555;color:#ffb7b7">تصحيح علامات الإرسال</button><button id="undoReset" class="toolbtn" type="button">تراجع عن التصحيح</button><button id="clearSearch" class="toolbtn">مسح البحث</button><button id="lockBtn" class="toolbtn">قفل الصفحة</button></div>
+ <div class="toolbar"><button id="openLedger" type="button" class="toolbtn">سجل التسديدات</button><button id="sendStatements" class="toolbtn" type="button" style="background:#42e6e1;color:#081719;font-weight:750">إرسال الديون للجميع (بدون جكوار)</button><button type="button" id="shortcutSettings" class="toolbtn">إعداد واتساب الآيفون</button><button id="jagBtn" class="toolbtn">جكوار (79)</button><button id="usdBtn" class="toolbtn" type="button">حسابات الدولار ($)</button><button id="lateBtn" class="toolbtn" type="button">🔴 بدون تسديد شهر</button><button id="unsentFilter" class="toolbtn" type="button">غير المرسل فقط</button><button id="resetSent" class="toolbtn" type="button" style="border-color:#955555;color:#ffb7b7">تصحيح علامات الإرسال</button><button id="undoReset" class="toolbtn" type="button">تراجع عن التصحيح</button><button id="clearSearch" class="toolbtn">مسح البحث</button><button id="lockBtn" class="toolbtn">قفل الصفحة</button></div>
  <details id="bulkExclusions" hidden>
   <summary id="bulkExclusionCount"></summary>
   <ul id="bulkExclusionNames"></ul>
@@ -137,6 +164,8 @@
  <div id="cards"><div class="loading">جاري تحميل البيانات…</div></div>
  <div id="noresults" class="noresults">ماكو اسم مطابق للبحث.</div>
 </div>
+<dialog class="ledger" id="ledgerSheet" aria-labelledby="ledgerTitle"></dialog>
+<div id="ledgerNotice" role="status" hidden></div>
 <script>
 const AAD=new TextEncoder().encode('sama-allubab-debts-v2-gzip');
 const REMEMBER_KEY='sama_allubab_debt_unlock_web_v1';
@@ -146,14 +175,20 @@ const SENT_RESET_BACKUP_KEY='sama_allubab_debt_sent_pre_reset_backup_v1';
 const PAYMENT_KEY='sama_allubab_debt_payment_dates_v1';
 let lastDecryptionPassword='',activeImports=0;
 function balanceDate(value=new Date()){
- return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
+ return ['year','month','day'].map(t=>parts.find(p=>p.type===t).value).join('-');
 }
 function today(){return balanceDate();}
 function dateOK(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const [y,m,d]=v.split('-').map(Number),x=new Date(y,m-1,d);return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d;}
 function nextMonth(v){const [y,m,d]=v.split('-').map(Number),x=new Date(y,m,1),max=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(d,max));return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');}
 function paymentDates(){return readSentObject(PAYMENT_KEY)||{};}
 function paymentId(r){return stableSentId(r);}
-function lastPaid(r){const p=paymentDates()[paymentId(r)];const local=p&&dateOK(p.date)?p.date:null,server=dateOK(r.balance_reduced_on)?r.balance_reduced_on:null;return local&&server?(local>server?local:server):(local||server);}
+function lastPaid(r){
+ const key=paymentId(r),p=paymentDates()[key];
+ const dates=[p?.date,r.balance_reduced_on];
+ for(const x of ledger())if(x.key===key&&x.status!=='cancelled'&&x.delta>0)dates.push(x.date);
+ return dates.filter(dateOK).sort().pop()||null;
+}
 function overdue(r){
  const paid=lastPaid(r);
  const since=paid && paid>r.balance_since?paid:r.balance_since;
@@ -172,9 +207,9 @@ function trackBalances(rows,previousRows,observedOn){
   return {...row,balance_since:since};
  });
 }
-function recordPaid(card){
+function recordDateOnly(card){
  const r=records.find(x=>x.id===card.dataset.id);if(!r||r.jaguar||!r.due)return;
- const entered=prompt('تاريخ حركة التسديد (YYYY-MM-DD):',lastPaid(r)||today());if(entered===null)return;
+ const entered=prompt('تاريخ المتابعة فقط (YYYY-MM-DD)',today());if(entered===null)return;
  const d=entered.trim();if(!dateOK(d)||d>today()){alert('اكتب تاريخ صحيح مو بالمستقبل بالشكل YYYY-MM-DD');return;}
  if(!confirm('تأكيد حركة تسديد للحساب '+r.name+' بتاريخ '+d+'؟\\nهذا لا يخصم المبلغ من الرصيد، ويجب تحديث كشف الديون أيضاً.'))return;
  try{const log=paymentDates();log[paymentId(r)]={date:d,recordedAt:new Date().toISOString()};localStorage.setItem(PAYMENT_KEY,JSON.stringify(log));render();showStatus('تأشّر تسديد '+r.name+' بتاريخ '+d+'، بدون تغيير الرصيد.');}catch(e){showStatus('ما كدرنا نخزن حركة التسديد.');}
@@ -183,6 +218,217 @@ function recordPaid(card){
 
 const MANUAL_KEY='sama_allubab_debts_local_import_v1';
 let manualState=null;
+// Original XLS rows stay intact. Only pending payments adjust the active view.
+// Store both together in the existing encrypted device snapshot.
+const byId=id=>document.getElementById(id);
+const sheet=byId('ledgerSheet');
+const currencies=['iqd','usd'];
+const cents=n=>Math.round(balanceNumber(n)*100);
+const money=(n,c)=>formatStatementAmount(n/100)+(c==='iqd'?' د.ع':' $');
+const direction=n=>n>0?'إلنا':'علينا';
+const signed=(n,c)=>money(n,c)+(n?' '+direction(n):'');
+const ledger=(state=manualState)=>state?.payments||[];
+let deviceSnapshot=null,writing=false,noticeTimer;
+function notifyPaid(message){
+ showStatus(message);
+ const el=byId('ledgerNotice');el.textContent=message;el.hidden=false;
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.hidden=true,4300);
+}
+function parsePayment(value){
+ const s=asciiDigits(value).trim().replace(/[٬،]/g,',').replace(/٫/g,'.');
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s))return 0;
+ const [whole,part='']=s.replace(/,/g,'').split('.');
+ const n=Number(whole+part.padEnd(2,'0'));
+ return Number.isSafeInteger(n)?n:0;
+}
+function appliedRows(state,kind){
+ const rows=state?.groups?.[kind]?.rows||[];
+ const map=new Map(rows.map(r=>[paymentId(r),{...r,adjustments:[]}]));
+ for(const p of ledger(state)){
+  if(p.kind!==kind||p.status!=='pending')continue;
+  const row=map.get(p.key);
+  if(!row)continue; // Missing account stays in history until its next statement.
+  const before=cents(row[p.currency]);
+  if(Math.sign(before)!==Math.sign(p.delta)||Math.abs(p.delta)>Math.abs(before))
+   throw Error('راجع تسديد '+row.name+' ('+money(p.delta,p.currency)+'). الرصيد ما يسمح بهذا الخصم.');
+  row[p.currency]=(before-p.delta)/100;
+  row.adjustments.push(p);
+ }
+ return [...map.values()];
+}
+function effective(state){
+ return ['customer','supplier'].flatMap(k=>appliedRows(state,k))
+  .filter(r=>balanceNumber(r.iqd)||balanceNumber(r.usd)).map(hydrate);
+}
+function sameDeviceData(){
+ return localStorage.getItem(MANUAL_KEY)===deviceSnapshot;
+}
+function checkCurrent(){
+ if(!sameDeviceData())throw Error('تغيّر الكشف بنافذة ثانية. حدّث الصفحة وراجع الرصيد.');
+}
+async function commitLocal(next){
+ if(writing||!lastDecryptionPassword)throw Error('انتظر اكتمال الحفظ.');
+ writing=true;
+ try{
+  checkCurrent();
+  const nextRows=effective(next);
+  const encrypted=await sealDebts(next,lastDecryptionPassword);
+  const save=()=>{checkCurrent();localStorage.setItem(MANUAL_KEY,encrypted);deviceSnapshot=encrypted;};
+  if(navigator.locks)await navigator.locks.request(MANUAL_KEY,save);else save();
+  manualState=next;records=nextRows;userLeftPage();render();showImportInfo();
+ }finally{writing=false;}
+}
+function panel(title,body){
+ sheet.innerHTML='<header><h2 id="ledgerTitle">'+title+'</h2><button class="toolbtn" id="closeLedger" type="button">إغلاق</button></header>'+body;
+ byId('closeLedger').onclick=()=>{if(!writing)sheet.close();};
+ if(!sheet.open)sheet.showModal();
+ sheet.scrollTop=0;
+}
+sheet.addEventListener('cancel',e=>{if(writing)e.preventDefault();});
+function accountLabel(r){
+ return '<strong>'+esc(r.name)+'</strong><small>'+(r.category==='supplier'?'مجهز':'زبون')+' · حساب '+esc(String(r.account))+'</small>';
+}
+function recordPaid(card){
+ const r=records.find(x=>x.id===card.dataset.id);
+ if(!r||writing||activeImports)return;
+ if(!sameDeviceData()){location.reload();return;}
+ const options=currencies.filter(c=>cents(r[c]));
+ panel('تسجيل تسديد',accountLabel(r)+'<form id="payForm">'+
+  '<label for="payCurrency">الرصيد الحالي</label><select id="payCurrency">'+options.map(c=>'<option value="'+c+'">'+signed(cents(r[c]),c)+'</option>').join('')+'</select>'+
+  '<label id="payLabel" for="payAmount"></label><div class="pair"><input id="payAmount" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0" required><button class="toolbtn" type="button" id="payAll">كامل المبلغ</button></div>'+
+  '<div class="preview" id="payAfter" aria-live="polite"></div>'+
+  '<label for="payDay">تاريخ التسديد</label><input type="date" id="payDay" required max="'+today()+'" value="'+today()+'">'+
+  '<p class="hint">ينحفظ على هذا الجهاز ويتحدّث مبلغ رسالة واتساب. سجّل الدفعة بالمربّع لاحقاً إذا بعدك ما سجّلتها.</p>'+
+  '<div class="error" role="alert" id="payError"></div><button class="primary" id="savePay" disabled>حفظ التسديد</button></form>'+
+  ((!r.jaguar&&r.due)?'<details><summary>متابعة بدون تغيير الرصيد</summary><button class="toolbtn" id="dateOnly">تأشير تاريخ فقط</button></details>':''));
+ const amount=byId('payAmount'),currency=byId('payCurrency'),day=byId('payDay'),submit=byId('savePay'),err=byId('payError');
+ function preview(){
+  const c=currency.value,b=cents(r[c]),n=parsePayment(amount.value),valid=n>0&&n<=Math.abs(b);
+  byId('payLabel').textContent=(b>0?'شكد استلمنا':'شكد دفعنا')+(c==='iqd'?' بالدينار؟':' بالدولار؟');
+  byId('payAfter').textContent=valid?'الباقي بعد التسديد · '+signed(b-Math.sign(b)*n,c):'الرصيد · '+signed(b,c);
+  err.textContent=amount.value&&!valid?(n>Math.abs(b)?'المبلغ أكبر من الرصيد.':'اكتب مبلغ موجب بمنزلتين عشريتين كحد أقصى.'):'';
+  submit.disabled=writing||!valid||!dateOK(day.value)||day.value>today();
+  submit.textContent=valid?'حفظ تسديد '+money(n,c):'حفظ التسديد';
+ }
+ currency.onchange=()=>{amount.value='';preview();};
+ amount.oninput=day.oninput=preview;
+ byId('payAll').onclick=()=>{amount.value=String(Math.abs(cents(r[currency.value]))/100);preview();};
+ if(byId('dateOnly'))byId('dateOnly').onclick=()=>{if(!writing){sheet.close();recordDateOnly(card);}};
+ byId('payForm').onsubmit=async event=>{
+  event.preventDefault();if(writing||activeImports||submit.disabled)return;
+  const c=currency.value,b=cents(r[c]),n=parsePayment(amount.value),date=day.value;
+  if(!n||n>Math.abs(b)||!dateOK(date)||date>today()||!records.includes(r))return;
+  const p={key:paymentId(r),kind:r.category,account:String(r.account),name:r.name,currency:c,
+   delta:Math.sign(b)*n,date,at:new Date().toISOString(),status:'pending',before:b};
+  const y=card.getBoundingClientRect().top;
+  submit.disabled=true;
+  const inputs=[...byId('payForm').querySelectorAll('input,select,button')];
+  inputs.forEach(el=>el.disabled=true);
+  try{
+   await commitLocal({...manualState,payments:[...ledger(),p]});
+   sheet.close();
+   const current=[...document.querySelectorAll('.card')].find(x=>x.dataset.id===r.id);
+   if(current&&current.style.display!=='none')window.scrollBy(0,current.getBoundingClientRect().top-y);
+   notifyPaid('✓ '+r.name+' · '+money(n,c)+' · '+(current?'الباقي '+signed(b-p.delta,c):'تسدّد بالكامل'));
+  }catch(e){inputs.forEach(el=>el.disabled=false);preview();err.textContent='ما انحفظ التسديد. '+e.message;}
+ };
+ preview();
+}
+function entryLabel(p){
+ return accountLabel({...p,category:p.kind})+'<b>'+(p.delta>0?'استلمنا ':'دفعنا ')+money(p.delta,p.currency)+'</b> · <bdi>'+esc(p.date)+'</bdi>';
+}
+function openHistory(){
+ panel('سجل التسديدات','<input type="search" id="findPay" placeholder="ابحث بالاسم أو رقم الحساب" aria-label="بحث بالتسديدات">'+
+  '<p class="hint">هنا تبقى الدفعات حتى بعد تسديد الحساب بالكامل. «مخصومة بالتطبيق» تعني أن الكشف المستورد بعده ما يشمل الدفعة.</p><div id="historyList"></div>');
+ const search=byId('findPay');
+ function draw(){
+  const q=normalizeArabic(search.value);
+  const list=ledger().map((p,i)=>({p,i})).reverse().filter(({p})=>normalizeArabic(p.name+' '+p.account).includes(q));
+  byId('historyList').innerHTML=list.map(({p,i})=>{
+   const pending=p.status==='pending',cancelled=p.status==='cancelled';
+   const present=manualState.groups[p.kind]?.rows.some(r=>paymentId(r)===p.key);
+   return '<div class="entry">'+entryLabel(p)+'<small>وقت التسجيل كان الباقي بعد الدفعة '+signed(p.before-p.delta,p.currency)+'</small>'+
+    '<div>'+(cancelled?'ملغاة':pending?(present?'مخصومة بالتطبيق':'بانتظار ظهور الحساب بالكشف'):'محسوبة بالكشف')+'</div>'+
+    (cancelled?'':pending?'<button class="toolbtn warn" data-action="cancelled" data-i="'+i+'">تراجع عن التسديد</button><button class="toolbtn" data-action="included" data-i="'+i+'">محسوبة بالكشف</button>':
+      '<button class="toolbtn" data-action="pending" data-i="'+i+'">الكشف ما يشملها</button>')+'</div>';
+  }).join('')||'<p>ماكو تسديدات مطابقة.</p>';
+ }
+ search.oninput=draw;draw();
+ byId('historyList').onclick=async event=>{
+  const button=event.target.closest('[data-action]');if(!button||writing||activeImports)return;
+  const i=Number(button.dataset.i),p=ledger()[i],status=button.dataset.action;
+  const action=status==='cancelled'?'إلغاء الدفعة وإيقاف خصمها':status==='included'?'اعتماد مبلغ الكشف بدون خصم هذه الدفعة مرة ثانية':'خصم الدفعة من رصيد الكشف عند وجود الحساب';
+  const changed={...manualState,payments:ledger().map((x,j)=>j===i?{...x,status,changedAt:new Date().toISOString()}:x)};
+  let after;
+  try{after=appliedRows(changed,p.kind).find(row=>paymentId(row)===p.key);}
+  catch(e){alert(e.message);return;}
+  if(!confirm(action+'؟\n'+p.name+' · '+money(p.delta,p.currency)+' · '+p.date+'\n'+(after?'الرصيد بعد التغيير · '+signed(cents(after[p.currency]),p.currency):'الحساب غير موجود بالكشف الحالي.')))return;
+  try{
+   await commitLocal(changed);
+   draw();
+  }catch(e){alert('ما تغيّر التسديد. '+e.message);}
+ };
+}
+byId('openLedger').onclick=openHistory;
+
+// A change in the XLS total alone cannot say which receipts it includes.
+function reconcile(next,kind){
+ const relevant=ledger(next).map((p,i)=>({p,i})).filter(({p})=>p.kind===kind&&p.status!=='cancelled');
+ if(!relevant.length)return Promise.resolve(next);
+ const incoming=new Map(next.groups[kind].rows.map(r=>[paymentId(r),r]));
+ function choice({p,i}){
+  const row=incoming.get(p.key),included=p.status==='included';
+  const info=row?'رصيد الكشف الجديد · '+signed(cents(row[p.currency]),p.currency):'الحساب غايب أو رصيده صفر بالكشف الجديد.';
+  const nameChange=row&&row.name!==p.name?'<p class="warn">الاسم بالكشف تغيّر إلى '+esc(row.name)+'، تأكّد من رقم الحساب.</p>':'';
+  return '<div class="entry">'+entryLabel(p)+'<small>'+info+'</small>'+nameChange+
+   '<label><input type="radio" name="match'+i+'" value="included" '+(included?'checked':'')+'>محسوبة بالكشف، ما أخصمها</label>'+
+   '<label><input type="radio" name="match'+i+'" value="pending">'+(row?'مو محسوبة، أخصمها':'مو محسوبة، أخليها معلّقة')+'</label>'+
+   '<small id="result'+i+'"></small></div>';
+ }
+ const pending=relevant.filter(x=>x.p.status==='pending'),old=relevant.filter(x=>x.p.status==='included');
+ panel('مطابقة التسديدات','<div>الكشف الجديد يشمل هاي الدفعات؟ اختار لكل دفعة حتى ينحسب الباقي مرّة وحدة.</div>'+
+  pending.map(choice).join('')+(old.length?'<details><summary>دفعات محسوبة سابقاً ('+old.length+')</summary><p class="hint">إذا رفعت كشف أقدم، غيّر الدفعات اللي ما يشملها إلى «مو محسوبة».</p>'+old.map(choice).join('')+'</details>':'')+
+  '<div class="sticky"><div id="matchError" class="error" role="status"></div><button id="approveImport" class="primary" disabled>اعتماد الكشف</button></div>');
+ return new Promise(resolve=>{
+  let result=null,approved=null;
+  const submit=byId('approveImport'),err=byId('matchError');
+  function update(){
+   result=null;submit.disabled=true;
+   const payments=[...ledger(next)];let missing=0;
+   for(const {p,i} of relevant){
+    const selected=sheet.querySelector('input[name="match'+i+'"]:checked');
+    byId('result'+i).textContent='';
+    if(!selected){missing++;continue;}
+    if(selected.value!==p.status)payments[i]={...p,status:selected.value,changedAt:new Date().toISOString()};
+   }
+   if(missing){err.textContent='باقي تختار لـ '+missing+' من التسديدات.';return;}
+   try{
+    const candidate={...next,payments};
+    const balances=new Map(appliedRows(candidate,kind).map(r=>[paymentId(r),r]));
+    for(const {p,i} of relevant){
+     const row=balances.get(p.key);
+     if(row)byId('result'+i).textContent='الباقي بعد كل الاختيارات · '+signed(cents(row[p.currency]),p.currency);
+    }
+    result=candidate;submit.disabled=false;err.textContent='';
+   }catch(e){err.textContent=e.message;}
+  }
+  sheet.onchange=update;
+  sheet.addEventListener('close',()=>{sheet.onchange=null;resolve(approved);},{once:true});
+  submit.onclick=()=>{if(result){approved=result;sheet.close();}};
+  update();
+ });
+}
+function adjustedLabel(r){
+ if(!r.adjustments?.length)return '';
+ return '<div class="adjusted">الباقي أعلاه بعد '+r.adjustments.map(p=>(p.delta>0?'استلام ':'دفع ')+money(p.delta,p.currency)).join('، ')+'</div>';
+}
+function watchSnapshot(){
+ if(lastDecryptionPassword&&!byId('app').classList.contains('hidden')&&!sameDeviceData())location.reload();
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key===MANUAL_KEY)watchSnapshot();});
+window.addEventListener('pageshow',watchSnapshot);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchSnapshot();});
+
 function importTime(s){return new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(s));}
 function encodeB64(u){let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);}
 async function importKey(pass,salt,uses){const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,uses);}
@@ -199,7 +445,7 @@ async function unsealLocal(saved,pass){
  return JSON.parse(new TextDecoder().decode(buffer));
 }
 async function loadDebts(pass){
- const saved=localStorage.getItem(MANUAL_KEY);if(!saved)return null;
+ let saved=localStorage.getItem(MANUAL_KEY);if(!saved)return {state:null,snapshot:null};
  const restored=await unsealLocal(saved,pass);
  if(!restored||!restored.groups||typeof restored.groups!=='object')throw Error('Invalid saved data');
  let migrated=false;
@@ -215,19 +461,12 @@ async function loadDebts(pass){
  if(migrated){
   const updated=await sealDebts(restored,pass);
   if(localStorage.getItem(MANUAL_KEY)!==saved)throw Error('الكشف تغيّر أثناء القراءة، أعد المحاولة.');
-  localStorage.setItem(MANUAL_KEY,updated);
+  localStorage.setItem(MANUAL_KEY,updated);saved=updated;
  }
- return restored;
+ if(localStorage.getItem(MANUAL_KEY)!==saved)throw Error('الكشف تغيّر أثناء القراءة، أعد المحاولة.');
+ return {state:restored,snapshot:saved};
 }
-function combineRecords(){
- let arr=[];
- for(const kind of ['customer','supplier']){
-  const source=manualState?.groups?.[kind];if(!source)continue;
-  if(!Array.isArray(source.rows))throw Error('Invalid account list');
-  arr=arr.filter(r=>r.category!==kind).concat(source.rows);
- }
- return arr.map(hydrate);
-}
+function combineRecords(){return effective(manualState);}
 
 function updateMoneySummary(){
  let a=0,b=0,d=0,e=0;
@@ -240,6 +479,7 @@ function updateMoneySummary(){
 }
 
 function showImportInfo(){
+ byId('openLedger').textContent='سجل التسديدات ('+ledger().filter(p=>p.status!=='cancelled').length+')';
  updateMoneySummary();
  const groups=manualState?.groups || {};
  const missing='لم يُرفع كشف لهذا القسم';
@@ -250,7 +490,7 @@ function showImportInfo(){
  const suppliers=records.filter(r=>r.category==='supplier').length;
  document.getElementById('updated').textContent='الحسابات الحالية: '+records.length+' ('+customers+' زبائن، '+suppliers+' مجهزين).';
  document.getElementById('balanceSource').textContent=groups.customer || groups.supplier
-  ? 'مصدر المبالغ المعروضة — الزبائن: '+source(groups.customer)+' • المجهزين: '+source(groups.supplier)
+  ? 'الأرصدة بعد التسديدات المحلية — الزبائن: '+source(groups.customer)+' • المجهزين: '+source(groups.supplier)
   : 'ارفع ملف الزبائن وملف المجهزين لعرض الأرصدة.';
  document.querySelector('.financial-overview').style.display=groups.customer || groups.supplier?'grid':'none';
  document.getElementById('sendStatements').disabled=!groups.customer;
@@ -259,25 +499,25 @@ function showImportInfo(){
 }
 async function doImport(file,kind){
  if(!file)return;
- if(activeImports){showStatus('انتظر اكتمال استيراد الكشف الحالي.');return;}
+ if(activeImports||writing||sheet.open){showStatus('انتظر اكتمال استيراد الكشف الحالي.');return;}
  activeImports++;
  try{
   if(!lastDecryptionPassword)throw Error('ادخل رمز الدخول أولاً.');
   if(!/\.xls$/i.test(file.name)||file.size>12*1024*1024)throw Error('يجب اختيار ملف XLS الأصلي من المربّع.');
   const rows=parseMorabaaDebts(await file.arrayBuffer(),kind);
-  const count=records.filter(r=>r.category===kind).length;
-  if(!confirm('اسم الملف: '+file.name+'\nحسابات جديدة: '+rows.length+'، الموجودة: '+count+'.\nتريد تعتمد هذا الكشف على هذا الآيفون؟\nعلامات الإرسال وتواريخ التسديد والقسم الثاني ما تتغير.'))return;
+  checkCurrent();
+  if(!confirm('اسم الملف: '+file.name+'\nعدد الحسابات بالكشف: '+rows.length+'\nتحديث هذا القسم على هذا الجهاز؟ يبقى سجل التسديدات وعلامات الإرسال محفوظة.'))return;
   const stamp=new Date().toISOString();
-  const current=await loadDebts(lastDecryptionPassword);
-  const saved=localStorage.getItem(MANUAL_KEY);
-  const trackedRows=trackBalances(rows,current?.groups?.[kind]?.rows||[],balanceDate(stamp));
-  const staged={groups:{...(current?.groups||{}),[kind]:{rows:trackedRows,file:file.name,at:stamp}}};
-  const cipher=await sealDebts(staged,lastDecryptionPassword);
-  if(localStorage.getItem(MANUAL_KEY)!==saved)throw Error('الكشف تغيّر أثناء الاستيراد، ارفع الملف مرة ثانية.');
-  localStorage.setItem(MANUAL_KEY,cipher);
-  manualState=staged;records=combineRecords();render();showImportInfo();
+  const current=manualState||{groups:{}};
+  const staged=await reconcile({...current,groups:{...current.groups,[kind]:{rows,file:file.name,at:stamp}}},kind);
+  if(!staged)return;
+  // Compare outstanding balances after reconciliation. Posting a previously
+  // recorded payment to the XLS must not restart its overdue clock.
+  const tracked=trackBalances(appliedRows(staged,kind),appliedRows(current,kind),balanceDate(stamp));
+  staged.groups[kind].rows=rows.map((row,i)=>({...row,balance_since:tracked[i].balance_since}));
+  await commitLocal(staged);
   showStatus('✓ تم استيراد '+rows.length+' حساب '+(kind==='customer'?'زبائن':'مجهزين')+'، '+importTime(stamp)+' بتوقيت بغداد. على هذا الجهاز فقط.');
- }catch(e){showStatus('لم يتم التحديث: '+(e.message||'تعذر فتح الكشف')+'. البيانات القديمة محفوظة.');}finally{activeImports--;}
+ }catch(e){const message='لم يتم التحديث. '+(e.message||'تعذر فتح الكشف');showStatus(message);alert(message);}finally{activeImports--;}
 }
 function asDataView(u){return new DataView(u.buffer,u.byteOffset,u.byteLength);}
 
@@ -667,8 +907,8 @@ function render(){
   const bulkChoice=isStatementCustomer(r) && /^\d{1,24}$/.test(String(r.account||''))
    ? '<label class="bulk-choice"><input type="checkbox" data-bulk-account="'+esc(String(r.account))+'" data-customer-name="'+esc(r.name)+'">استثناء من الإرسال الجماعي</label>'
    : '';
-  const track=(!r.jaguar&&r.due)?'<div class="payrow"><button type="button" class="paybtn">تسجيل حركة تسديد</button><span class="paydate">'+('متابعة الرصيد منذ: '+esc(r.balance_since)+(last?' • تسديد مسجّل: '+esc(last):''))+'</span></div>':'';
-  return '<div class="card '+(state[r.id]?'sent ':'')+(late?'late':'')+'" data-id="'+esc(r.id)+'" data-jaguar="'+(r.jaguar?'1':'0')+'" data-late="'+(late?'1':'0')+'" data-usd="'+(balanceNumber(r.usd)!==0?'1':'0')+'" data-search="'+esc(r.name+' '+r.phone+' '+(r.account||'')+' '+(r.jaguar?'جكوار جكور':'')+' '+(r.category==='supplier'?'مجهز':''))+'"><div class="topline"><span class="num">'+(i+1)+'</span><strong>'+esc(r.name)+'</strong>'+tags+'</div><div class="amount">'+esc(r.amount)+'</div>'+(r.usdLabel?'<div class="usd">'+esc(r.usdLabel)+'</div>':'')+'<div class="phone">'+esc(r.phone||'بدون رقم')+'</div><div class="actions">'+action+'<button class="done" type="button">'+(state[r.id]?'تم':'تم الإرسال')+'</button></div>'+bulkChoice+track+'</div>';
+  const track=(!r.jaguar&&r.due)?'<div class="payrow"><span class="paydate">'+('متابعة الرصيد منذ: '+esc(r.balance_since)+(last?' • تسديد مسجّل: '+esc(last):''))+'</span></div>':'';
+  return '<div class="card '+(state[r.id]?'sent ':'')+(late?'late':'')+'" data-id="'+esc(r.id)+'" data-jaguar="'+(r.jaguar?'1':'0')+'" data-late="'+(late?'1':'0')+'" data-usd="'+(balanceNumber(r.usd)!==0?'1':'0')+'" data-search="'+esc(r.name+' '+r.phone+' '+(r.account||'')+' '+(r.jaguar?'جكوار جكور':'')+' '+(r.category==='supplier'?'مجهز':''))+'"><div class="topline"><span class="num">'+(i+1)+'</span><strong>'+esc(r.name)+'</strong><button type="button" class="paybtn" aria-label="تسديد '+esc(r.name)+'">تسديد</button></div>'+tags+'<div class="amount">'+esc(r.amount)+'</div>'+(r.usdLabel?'<div class="usd">'+esc(r.usdLabel)+'</div>':'')+adjustedLabel(r)+'<div class="phone">'+esc(r.phone||'بدون رقم')+'</div><div class="actions">'+action+'<button class="done" type="button">'+(state[r.id]?'تم':'تم الإرسال')+'</button></div>'+bulkChoice+track+'</div>';
  }).join('');
  box.querySelectorAll('.card').forEach(c=>{c.querySelector('.done').addEventListener('click',()=>toggle(c));const setup=c.querySelector('.setup-transfer');if(setup)setup.addEventListener('click',showTransferSetup);const a=c.querySelector('a.wa');if(a)a.addEventListener('click',remember);const copy=c.querySelector('button.copy');if(copy)copy.addEventListener('click',()=>copyMessage(copy));const p=c.querySelector('.paybtn');if(p)p.addEventListener('click',()=>recordPaid(c));});
  updateExclusionsView();
@@ -691,7 +931,9 @@ async function unlock(pass,rememberPass){
   await decryptAuth(pass);
   lastDecryptionPassword=pass;
   await restoreTransferNumber(pass);
-   manualState=await loadDebts(pass);
+  const loaded=await loadDebts(pass);
+  manualState=loaded.state;deviceSnapshot=loaded.snapshot;
+  checkCurrent();
   records=combineRecords();
   if(rememberPass)localStorage.setItem(REMEMBER_KEY,pass);else localStorage.removeItem(REMEMBER_KEY);
   document.getElementById('lockScreen').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
@@ -748,7 +990,7 @@ document.getElementById('undoReset').addEventListener('click',()=>{
 });
 document.getElementById('clearSearch').addEventListener('click',()=>{document.getElementById('q').value='';filterCards();document.getElementById('q').focus();});
 document.getElementById('lockBtn').addEventListener('click',()=>{localStorage.removeItem(REMEMBER_KEY);location.reload();});
-addEventListener('scroll',()=>{if(POS_KEY)localStorage.setItem(POS_KEY,String(scrollY||0));},{passive:true});
+addEventListener('scroll',()=>{try{if(POS_KEY)localStorage.setItem(POS_KEY,String(scrollY||0));}catch{/* Scroll position is optional. */}},{passive:true});
 addEventListener('pagehide',remember);
 (async()=>{try{await fetchDataset();const remembered=localStorage.getItem(REMEMBER_KEY);if(remembered)unlock(remembered,true);}catch(e){document.getElementById('err').textContent='تعذر تحميل آخر تحديث. تأكد من الإنترنت.';}})();
 function asciiDigits(value) {
@@ -773,6 +1015,13 @@ function statementList(rows) {
  const recipients = [], phoneOwners = new Map(), accounts = new Map();
  let skipped = 0;
  const enriched = rows.map(row => ({row, phones:statementPhone(row)}));
+ // Fully settled accounts must still guard against ambiguous shared numbers.
+ for(const row of manualState?.groups?.customer?.rows||[]){
+  for(const phone of statementPhone(row)){
+   if(!phoneOwners.has(phone))phoneOwners.set(phone,new Set());
+   phoneOwners.get(phone).add(stableSentId(row));
+  }
+ }
  for (const {row,phones} of enriched) {
   const id = stableSentId(row);
   accounts.set(id,(accounts.get(id) || 0) + 1);
@@ -928,7 +1177,7 @@ async function startStatementHandoff() {
  try{seen=statementList(records);}
  catch{showStatus('تعذّر التحقق من الأسماء المستثناة. افتح التطبيق مرة ثانية.');return;}
  const {recipients,skipped}=seen;
- if (activeImports) {showStatus('جاري استيراد الكشف. اضغط الإرسال بعد ما يكتمل التحديث.');return;}
+ if (activeImports||writing) {showStatus('جاري استيراد الكشف. اضغط الإرسال بعد ما يكتمل التحديث.');return;}
  const button=shortcutEl('sendStatements');
  button.disabled=true;
  shortcutBusy=true;
@@ -946,19 +1195,19 @@ async function startStatementHandoff() {
   } catch {cancelClipboard(new Error('clipboard unavailable'));supplyClipboard=null;}
  }
  try {
-  const manualSource=localStorage.getItem(MANUAL_KEY);
-  const local=await loadDebts(lastDecryptionPassword);
+  checkCurrent();const manualSource=localStorage.getItem(MANUAL_KEY);
+  const {state:local}=await loadDebts(lastDecryptionPassword);
   if (!local?.groups?.customer) {
    showStatus('ارفع كشف الزبائن حتى تتجهّز رسائل الأرصدة.');return;
   }
   if(activeImports || manualSource!==localStorage.getItem(MANUAL_KEY)) {
    showStatus('الكشف ديتحدث. افتحه بعد اكتمال التحديث واضغط الإرسال.');return;
   }
-  manualState=local;
+  manualState=local;deviceSnapshot=manualSource;
   records=combineRecords();
   render();showImportInfo();
   const snapshot=JSON.stringify(seen);
-  const stillCurrent=()=>!activeImports && manualSource===localStorage.getItem(MANUAL_KEY) && snapshot===JSON.stringify(statementList(records));
+  const stillCurrent=()=>!activeImports && !writing && manualSource===localStorage.getItem(MANUAL_KEY) && snapshot===JSON.stringify(statementList(records));
   if(!stillCurrent()) {showStatus('تغيّر الكشف أو تغيّرت الأسماء المستثناة. راجع القائمة قبل الإرسال.');return;}
   if(!recipients.length) {showStatus('ماكو حساب مؤهّل للإرسال بعد الاستثناءات. أرقام تحتاج مراجعة: '+skipped);return;}
   db=await openHandoffLog();
