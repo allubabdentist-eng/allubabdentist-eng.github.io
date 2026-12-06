@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-app-version="36">
+<html lang="ar" dir="rtl" data-app-version="37">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -78,9 +78,6 @@
 .ledger .warn{color:#ffcd9a}
 .ledger .entry button{margin:5px 0 0 6px;font-size:14px}
 .ledger summary{cursor:pointer;color:#80e7df;padding:8px 0}
-.ledger .entry label{display:flex;align-items:center;gap:9px;min-height:44px;margin:0}
-.ledger input[type=radio]{width:20px;height:20px;min-height:20px;accent-color:#42e6e1}
-.ledger .sticky{position:sticky;bottom:-18px;background:#0d1c1e;padding:6px 0 16px}
 #ledgerNotice{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#b0f5d8;color:#072822;padding:13px 18px;border-radius:12px;z-index:30;pointer-events:none;box-shadow:0 5px 22px #0008}
 #openLedger{font-size:15px;color:#83f0bd;min-height:44px}
 </style>
@@ -103,7 +100,7 @@
 
 <section class="debts-import">
  <strong>📥 تحديث كشوف الديون يدوياً</strong>
- <p>استورد ملفات XLS من المربّع. كل ملف يحدث قسمه فقط، مع حفظ علامات الإرسال والتسديد. البيانات تبقى على آيفونك وما تنرفع للموقع.</p>
+ <p><b>آخر كشف ترفعه هو المعتمد.</b> كل ملف XLS من المربّع يستبدل أرصدة قسمه فقط. تبقى التسديدات السابقة بالسجل وعلامات الإرسال محفوظة على هذا الجهاز.</p>
  <div class="import-actions">
   <button class="primary" id="importCustomers" type="button">+ تحديث الزبائن</button>
   <button class="primary" id="importSuppliers" type="button">+ تحديث المجهزين</button>
@@ -113,7 +110,7 @@
  <div id="manualInfo" role="status" aria-live="polite">لا يوجد كشف يدوي.</div>
 </section>
 
- <div class="payment-help">اضغط <b>تسديد</b> يم الاسم حتى تسجّل دفعة أو تسدّد كامل رصيد العملة. يتحدّث الباقي والمجموع ورسالة واتساب على هذا الجهاز. من <b>سجل التسديدات</b> تگدر تراجع الدفعات وتتراجع عن الغلط. عند رفع كشف جديد حدّد الدفعات المحسوبة بيه. الحساب المدين يصير أحمر بعد شهر بدون تسديد، باستثناء جكوار.</div>
+ <div class="payment-help">اضغط <b>تسديد</b> يم الاسم حتى تسجّل دفعة أو تسدّد كامل رصيد العملة. يتحدّث الباقي والمجموع ورسالة واتساب على هذا الجهاز. من <b>سجل التسديدات</b> تگدر تراجع الدفعات وتتراجع عن الغلط. عند رفع كشف جديد، يعتمد التطبيق مبالغه مثل ما هي. تأكّد من تسجيل الدفعات بالمربّع قبل تصدير الكشف. الحساب المدين يصير أحمر بعد شهر بدون تسديد، باستثناء جكوار.</div>
  <section class="financial-overview" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0"><div style="border:1px solid #21494b;border-radius:13px;padding:12px;background:#10282a"><div style="font-size:13px;color:#b8c6c8">إلنا بذمة الحسابات</div><strong id="toUsIqd" style="display:block;margin-top:7px;color:#6ff0b4;font-size:18px;direction:ltr">…</strong><strong id="toUsUsd" style="display:block;margin-top:4px;font-size:15px;direction:ltr">…</strong></div><div style="border:1px solid #21494b;border-radius:13px;padding:12px;background:#10282a"><div style="font-size:13px;color:#b8c6c8">علينا للآخرين</div><strong id="weOweIqd" style="display:block;margin-top:7px;color:#ffe5a3;font-size:18px;direction:ltr">…</strong><strong id="weOweUsd" style="display:block;margin-top:4px;font-size:15px;direction:ltr">…</strong></div></section><div id="balanceSource" style="font-size:13px;color:#b8c6c8;margin-bottom:12px;line-height:1.6"></div>
  <div class="statusbar">
   <span class="pill donepill" id="sentCount">تم الإرسال: 0</span>
@@ -247,7 +244,7 @@ function appliedRows(state,kind){
  for(const p of ledger(state)){
   if(p.kind!==kind||p.status!=='pending')continue;
   const row=map.get(p.key);
-  if(!row)continue; // Missing account stays in history until its next statement.
+  if(!row)continue; // A legacy pending entry may have no matching account.
   const before=cents(row[p.currency]);
   if(Math.sign(before)!==Math.sign(p.delta)||Math.abs(p.delta)>Math.abs(before))
    throw Error('راجع تسديد '+row.name+' ('+money(p.delta,p.currency)+'). الرصيد ما يسمح بهذا الخصم.');
@@ -298,7 +295,7 @@ function recordPaid(card){
   '<label id="payLabel" for="payAmount"></label><div class="pair"><input id="payAmount" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0" required><button class="toolbtn" type="button" id="payAll">كامل المبلغ</button></div>'+
   '<div class="preview" id="payAfter" aria-live="polite"></div>'+
   '<label for="payDay">تاريخ التسديد</label><input type="date" id="payDay" required max="'+today()+'" value="'+today()+'">'+
-  '<p class="hint">ينحفظ على هذا الجهاز ويتحدّث مبلغ رسالة واتساب. سجّل الدفعة بالمربّع لاحقاً إذا بعدك ما سجّلتها.</p>'+
+  '<p class="hint">يتحدّث الرصيد ورسالة واتساب على هذا الجهاز. سجّل الدفعة بالمربّع قبل ما تصدّر الكشف الجاي، لأن التطبيق راح يعتمد مبالغه بالكامل.</p>'+
   '<div class="error" role="alert" id="payError"></div><button class="primary" id="savePay" disabled>حفظ التسديد</button></form>'+
   ((!r.jaguar&&r.due)?'<details><summary>متابعة بدون تغيير الرصيد</summary><button class="toolbtn" id="dateOnly">تأشير تاريخ فقط</button></details>':''));
  const amount=byId('payAmount'),currency=byId('payCurrency'),day=byId('payDay'),submit=byId('savePay'),err=byId('payError');
@@ -339,7 +336,7 @@ function entryLabel(p){
 }
 function openHistory(){
  panel('سجل التسديدات','<input type="search" id="findPay" placeholder="ابحث بالاسم أو رقم الحساب" aria-label="بحث بالتسديدات">'+
-  '<p class="hint">هنا تبقى الدفعات حتى بعد تسديد الحساب بالكامل. «مخصومة بالتطبيق» تعني أن الكشف المستورد بعده ما يشمل الدفعة.</p><div id="historyList"></div>');
+  '<p class="hint">الدفعات الحالية تعدّل رصيد آخر كشف. من ترفع كشف جديد لنفس القسم، تبقى الدفعات السابقة هنا للتوثيق فقط.</p><div id="historyList"></div>');
  const search=byId('findPay');
  function draw(){
   const q=normalizeArabic(search.value);
@@ -347,18 +344,18 @@ function openHistory(){
   byId('historyList').innerHTML=list.map(({p,i})=>{
    const pending=p.status==='pending',cancelled=p.status==='cancelled';
    const present=manualState.groups[p.kind]?.rows.some(r=>paymentId(r)===p.key);
+   const label=cancelled?'ملغاة':pending?(present?'مخصومة من رصيد الكشف الحالي':'الحساب غايب عن الكشف الحالي، ماكو خصم'):'مؤرشفة · للتوثيق فقط';
    return '<div class="entry">'+entryLabel(p)+'<small>وقت التسجيل كان الباقي بعد الدفعة '+signed(p.before-p.delta,p.currency)+'</small>'+
-    '<div>'+(cancelled?'ملغاة':pending?(present?'مخصومة بالتطبيق':'بانتظار ظهور الحساب بالكشف'):'محسوبة بالكشف')+'</div>'+
-    (cancelled?'':pending?'<button class="toolbtn warn" data-action="cancelled" data-i="'+i+'">تراجع عن التسديد</button><button class="toolbtn" data-action="included" data-i="'+i+'">محسوبة بالكشف</button>':
-      '<button class="toolbtn" data-action="pending" data-i="'+i+'">الكشف ما يشملها</button>')+'</div>';
+    '<div>'+label+'</div>'+(pending?'<button class="toolbtn warn" data-action="cancelled" data-i="'+i+'">تراجع عن التسديد</button>':'')+'</div>';
   }).join('')||'<p>ماكو تسديدات مطابقة.</p>';
  }
  search.oninput=draw;draw();
  byId('historyList').onclick=async event=>{
   const button=event.target.closest('[data-action]');if(!button||writing||activeImports)return;
-  const i=Number(button.dataset.i),p=ledger()[i],status=button.dataset.action;
-  const action=status==='cancelled'?'إلغاء الدفعة وإيقاف خصمها':status==='included'?'اعتماد مبلغ الكشف بدون خصم هذه الدفعة مرة ثانية':'خصم الدفعة من رصيد الكشف عند وجود الحساب';
-  const changed={...manualState,payments:ledger().map((x,j)=>j===i?{...x,status,changedAt:new Date().toISOString()}:x)};
+  const i=Number(button.dataset.i),p=ledger()[i];
+  if(p?.status!=='pending')return;
+  const action='إلغاء الدفعة وإيقاف خصمها';
+  const changed={...manualState,payments:ledger().map((x,j)=>j===i?{...x,status:'cancelled',changedAt:new Date().toISOString()}:x)};
   let after;
   try{after=appliedRows(changed,p.kind).find(row=>paymentId(row)===p.key);}
   catch(e){alert(e.message);return;}
@@ -371,53 +368,6 @@ function openHistory(){
 }
 byId('openLedger').onclick=openHistory;
 
-// A change in the XLS total alone cannot say which receipts it includes.
-function reconcile(next,kind){
- const relevant=ledger(next).map((p,i)=>({p,i})).filter(({p})=>p.kind===kind&&p.status!=='cancelled');
- if(!relevant.length)return Promise.resolve(next);
- const incoming=new Map(next.groups[kind].rows.map(r=>[paymentId(r),r]));
- function choice({p,i}){
-  const row=incoming.get(p.key),included=p.status==='included';
-  const info=row?'رصيد الكشف الجديد · '+signed(cents(row[p.currency]),p.currency):'الحساب غايب أو رصيده صفر بالكشف الجديد.';
-  const nameChange=row&&row.name!==p.name?'<p class="warn">الاسم بالكشف تغيّر إلى '+esc(row.name)+'، تأكّد من رقم الحساب.</p>':'';
-  return '<div class="entry">'+entryLabel(p)+'<small>'+info+'</small>'+nameChange+
-   '<label><input type="radio" name="match'+i+'" value="included" '+(included?'checked':'')+'>محسوبة بالكشف، ما أخصمها</label>'+
-   '<label><input type="radio" name="match'+i+'" value="pending">'+(row?'مو محسوبة، أخصمها':'مو محسوبة، أخليها معلّقة')+'</label>'+
-   '<small id="result'+i+'"></small></div>';
- }
- const pending=relevant.filter(x=>x.p.status==='pending'),old=relevant.filter(x=>x.p.status==='included');
- panel('مطابقة التسديدات','<div>الكشف الجديد يشمل هاي الدفعات؟ اختار لكل دفعة حتى ينحسب الباقي مرّة وحدة.</div>'+
-  pending.map(choice).join('')+(old.length?'<details><summary>دفعات محسوبة سابقاً ('+old.length+')</summary><p class="hint">إذا رفعت كشف أقدم، غيّر الدفعات اللي ما يشملها إلى «مو محسوبة».</p>'+old.map(choice).join('')+'</details>':'')+
-  '<div class="sticky"><div id="matchError" class="error" role="status"></div><button id="approveImport" class="primary" disabled>اعتماد الكشف</button></div>');
- return new Promise(resolve=>{
-  let result=null,approved=null;
-  const submit=byId('approveImport'),err=byId('matchError');
-  function update(){
-   result=null;submit.disabled=true;
-   const payments=[...ledger(next)];let missing=0;
-   for(const {p,i} of relevant){
-    const selected=sheet.querySelector('input[name="match'+i+'"]:checked');
-    byId('result'+i).textContent='';
-    if(!selected){missing++;continue;}
-    if(selected.value!==p.status)payments[i]={...p,status:selected.value,changedAt:new Date().toISOString()};
-   }
-   if(missing){err.textContent='باقي تختار لـ '+missing+' من التسديدات.';return;}
-   try{
-    const candidate={...next,payments};
-    const balances=new Map(appliedRows(candidate,kind).map(r=>[paymentId(r),r]));
-    for(const {p,i} of relevant){
-     const row=balances.get(p.key);
-     if(row)byId('result'+i).textContent='الباقي بعد كل الاختيارات · '+signed(cents(row[p.currency]),p.currency);
-    }
-    result=candidate;submit.disabled=false;err.textContent='';
-   }catch(e){err.textContent=e.message;}
-  }
-  sheet.onchange=update;
-  sheet.addEventListener('close',()=>{sheet.onchange=null;resolve(approved);},{once:true});
-  submit.onclick=()=>{if(result){approved=result;sheet.close();}};
-  update();
- });
-}
 function adjustedLabel(r){
  if(!r.adjustments?.length)return '';
  return '<div class="adjusted">الباقي أعلاه بعد '+r.adjustments.map(p=>(p.delta>0?'استلام ':'دفع ')+money(p.delta,p.currency)).join('، ')+'</div>';
@@ -490,7 +440,7 @@ function showImportInfo(){
  const suppliers=records.filter(r=>r.category==='supplier').length;
  document.getElementById('updated').textContent='الحسابات الحالية: '+records.length+' ('+customers+' زبائن، '+suppliers+' مجهزين).';
  document.getElementById('balanceSource').textContent=groups.customer || groups.supplier
-  ? 'الأرصدة بعد التسديدات المحلية — الزبائن: '+source(groups.customer)+' • المجهزين: '+source(groups.supplier)
+  ? 'آخر كشف لكل قسم مع التسديدات المسجّلة بعد رفعه — الزبائن: '+source(groups.customer)+' • المجهزين: '+source(groups.supplier)
   : 'ارفع ملف الزبائن وملف المجهزين لعرض الأرصدة.';
  document.querySelector('.financial-overview').style.display=groups.customer || groups.supplier?'grid':'none';
  document.getElementById('sendStatements').disabled=!groups.customer;
@@ -506,17 +456,20 @@ async function doImport(file,kind){
   if(!/\.xls$/i.test(file.name)||file.size>12*1024*1024)throw Error('يجب اختيار ملف XLS الأصلي من المربّع.');
   const rows=parseMorabaaDebts(await file.arrayBuffer(),kind);
   checkCurrent();
-  if(!confirm('اسم الملف: '+file.name+'\nعدد الحسابات بالكشف: '+rows.length+'\nتحديث هذا القسم على هذا الجهاز؟ يبقى سجل التسديدات وعلامات الإرسال محفوظة.'))return;
+  const section=kind==='customer'?'الزبائن':'المجهزين';
+  if(!confirm('اعتماد كشف '+section+'؟\n'+file.name+' · '+rows.length+' حساب\nراح نعتمد مبالغ الملف مثل ما هي. التسديدات السابقة لهذا القسم تبقى بالسجل فقط، وما تنخصم مرّة ثانية.'))return;
   const stamp=new Date().toISOString();
   const current=manualState||{groups:{}};
-  const staged=await reconcile({...current,groups:{...current.groups,[kind]:{rows,file:file.name,at:stamp}}},kind);
-  if(!staged)return;
-  // Compare outstanding balances after reconciliation. Posting a previously
-  // recorded payment to the XLS must not restart its overdue clock.
-  const tracked=trackBalances(appliedRows(staged,kind),appliedRows(current,kind),balanceDate(stamp));
-  staged.groups[kind].rows=rows.map((row,i)=>({...row,balance_since:tracked[i].balance_since}));
+  // Replace balances and retire local deductions in the same encrypted write.
+  // Keep the other section intact. Even absent and fully paid accounts must
+  // retire their old deductions so they cannot reappear on a future import.
+  const payments=ledger(current).map(p=>p.kind===kind&&p.status==='pending'
+   ? {...p,status:'archived',archivedAt:stamp} : p);
+  // Compare with the prior net amounts only to maintain overdue dates.
+  const tracked=trackBalances(rows,appliedRows(current,kind),balanceDate(stamp));
+  const staged={...current,payments,groups:{...current.groups,[kind]:{rows:tracked,file:file.name,at:stamp}}};
   await commitLocal(staged);
-  showStatus('✓ تم استيراد '+rows.length+' حساب '+(kind==='customer'?'زبائن':'مجهزين')+'، '+importTime(stamp)+' بتوقيت بغداد. على هذا الجهاز فقط.');
+  notifyPaid('✓ اعتمدنا أرصدة كشف '+section+' مثل ما هي · '+rows.length+' حساب');
  }catch(e){const message='لم يتم التحديث. '+(e.message||'تعذر فتح الكشف');showStatus(message);alert(message);}finally{activeImports--;}
 }
 function asDataView(u){return new DataView(u.buffer,u.byteOffset,u.byteLength);}
