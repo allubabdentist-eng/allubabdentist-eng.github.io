@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-app-version="37">
+<html lang="ar" dir="rtl" data-app-version="38">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071113">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -83,6 +84,13 @@
 </style>
 </head>
 <body>
+<section id="receiptPanel" class="wrap" hidden aria-label="نتيجة الاختصار">
+ <p id="receiptStatus" role="status" style="line-height:1.8"></p>
+ <button id="copyReceipt" class="toolbtn" type="button" hidden>نسخ نتيجة الاختصار</button>
+ <label for="receiptInput">نتيجة الإرسال</label>
+ <textarea id="receiptInput" class="search" dir="ltr" rows="2" autocomplete="off" placeholder="الصق النتيجة هنا"></textarea>
+ <button id="applyReceipt" class="toolbtn" type="button">تثبيت النتيجة</button>
+</section>
 <div id="lockScreen" class="lock">
  <div class="lockbox">
   <h2>ديون سما اللباب</h2>
@@ -118,7 +126,8 @@
   <span class="pill shownpill" id="shownCount">المعروض: 0</span><span class="pill latepill" id="lateCount">🔴 بدون تسديد شهر: 0</span>
  </div>
  <input id="q" class="search" placeholder="ابحث باسم الزبون أو الرقم..." autocomplete="off">
- <div class="toolbar"><button id="openLedger" type="button" class="toolbtn">سجل التسديدات</button><button id="sendStatements" class="toolbtn" type="button" style="background:#42e6e1;color:#081719;font-weight:750">إرسال الديون للجميع (بدون جكوار)</button><button type="button" id="shortcutSettings" class="toolbtn">إعداد واتساب الآيفون</button><button id="jagBtn" class="toolbtn">جكوار (79)</button><button id="usdBtn" class="toolbtn" type="button">حسابات الدولار ($)</button><button id="lateBtn" class="toolbtn" type="button">🔴 بدون تسديد شهر</button><button id="unsentFilter" class="toolbtn" type="button">غير المرسل فقط</button><button id="resetSent" class="toolbtn" type="button" style="border-color:#955555;color:#ffb7b7">تصحيح علامات الإرسال</button><button id="undoReset" class="toolbtn" type="button">تراجع عن التصحيح</button><button id="clearSearch" class="toolbtn">مسح البحث</button><button id="lockBtn" class="toolbtn">قفل الصفحة</button></div>
+ <div class="toolbar"><button id="openLedger" type="button" class="toolbtn">سجل التسديدات</button><button id="sendStatements" class="toolbtn" type="button" style="background:#42e6e1;color:#081719;font-weight:750">إرسال الديون للجميع (بدون جكوار)</button><button id="openReceipt" class="toolbtn" type="button">استلام نتيجة الإرسال</button>
+ <button type="button" id="shortcutSettings" class="toolbtn">إعداد واتساب الآيفون</button><button id="jagBtn" class="toolbtn">جكوار (79)</button><button id="usdBtn" class="toolbtn" type="button">حسابات الدولار ($)</button><button id="lateBtn" class="toolbtn" type="button">🔴 بدون تسديد شهر</button><button id="unsentFilter" class="toolbtn" type="button">غير المرسل فقط</button><button id="resetSent" class="toolbtn" type="button" style="border-color:#955555;color:#ffb7b7">تصحيح علامات الإرسال</button><button id="undoReset" class="toolbtn" type="button">تراجع عن التصحيح</button><button id="clearSearch" class="toolbtn">مسح البحث</button><button id="lockBtn" class="toolbtn">قفل الصفحة</button></div>
  <details id="bulkExclusions" hidden>
   <summary id="bulkExclusionCount"></summary>
   <ul id="bulkExclusionNames"></ul>
@@ -142,7 +151,8 @@
     <li>أضف <bdi>Repeat with Each</bdi> على ناتج <bdi>All Keys</bdi>. كل مفتاح هو رقم زبون واحد.</li>
     <li>داخل التكرار أضف <bdi>Get Dictionary Value</bdi>. خلي المفتاح <bdi>Repeat Item</bdi> والقاموس هو ناتج أول إجراء <bdi>Dictionary</bdi>. هذا يرجّع نص الرسالة لهذا الرقم.</li>
     <li>داخل التكرار حطّ <bdi>WA Business → Send Message</bdi>. استبدل <bdi>Test</bdi> بمتغيّر <bdi>Dictionary Value</bdi> من الخطوة السابقة، واستبدل <bdi>Me</bdi> بمتغيّر <bdi>Repeat Item</bdi>. اضغط مطوّلاً على الخانة حتى تختار المتغيّر. خلّي <bdi>Show Compose Sheet</bdi> مطفّي.</li>
-    <li>للانتظار بين الرسائل، أضف <bdi>Wait</bdi> وحدّد ثانيتين قبل <bdi>End Repeat</bdi>.</li>
+    <li>بعد الإرسال، وقبل <bdi>End Repeat</bdi>، أضف <bdi>Text</bdi> وضع داخله المتغيّر <bdi>Repeat Item</bdi>. إذا أضفت <bdi>Wait</bdi> خلّه قبل Text.</li>
+    <li>بعد <bdi>End Repeat</bdi> أضف <bdi>Stop and Output</bdi> وحدّد <bdi>Repeat Results</bdi>.</li>
    </ol>
   </details>
   <label for="shortcutPhone">رقم واتساب الشخصي للتجربة</label>
@@ -153,6 +163,7 @@
    <input id="shortcutCode" type="text" inputmode="numeric" dir="ltr" maxlength="4" autocomplete="off" placeholder="0000">
    <button class="toolbtn" type="button" id="verifyShortcut">تأكيد التجربة</button>
   </div>
+  <p>بعد اكتمال الاختصار ترجع نتيجته حتى يتأشّر كل حساب مطابق. إذا فتحت صفحة الرجوع في Safari وأنت تستخدم أيقونة التطبيق، انسخ النتيجة والصقها عبر «استلام نتيجة الإرسال» داخل الأيقونة. إذا توقف الاختصار بخطأ، راجع واتساب؛ ما نؤشّر الدفعة كاملة.</p>
   <p>للتجربة ينفتح الاختصار بنص محلي. للقوائم الكبيرة يستخدم حافظة الآيفون، وقد تتزامن الحافظة ويا أجهزة Apple القريبة إذا مفعّل Handoff.</p>
  </section>
  <div id="shortcutRecovery" hidden><button id="reopenShortcut" class="toolbtn" type="button">فتح الاختصار إذا ما انفتح</button></div>
@@ -891,6 +902,7 @@ async function unlock(pass,rememberPass){
   if(rememberPass)localStorage.setItem(REMEMBER_KEY,pass);else localStorage.removeItem(REMEMBER_KEY);
   document.getElementById('lockScreen').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
   document.getElementById('q').value=localStorage.getItem(QUERY_KEY)||'';render();showImportInfo();
+  applyReturnedReceipt();
   if(location.hash==='#whatsapp-setup') openSetup();
   else if(location.hash==='#transfer' || (location.hash||'').startsWith('#transfer=')) showTransferSetup();
   else {
@@ -997,7 +1009,7 @@ function statementList(rows) {
 const shortcutName = 'Allubab Statements';
 const shortcutReadyKey = 'allubab_statement_shortcut_ready_v1';
 const testKey = 'allubab_statement_shortcut_test_v1';
-const localInputLimit = 12000;
+const localInputLimit = 10500;
 const shortcutEl = id => document.getElementById(id);
 let shortcutBusy = false;
 let unopenedShortcut = null;
@@ -1044,17 +1056,23 @@ function userLeftPage() {
 document.addEventListener('visibilitychange',()=>{if(document.hidden)userLeftPage();});
 window.addEventListener('pagehide',userLeftPage);
 
-function testShortcut() {
+async function testShortcut() {
  if (!lastDecryptionPassword || shortcutBusy) return;
  const phone = normalizedTestPhone(shortcutEl('shortcutPhone').value);
  if (!phone) {showStatus('اكتب رقم واتسابك الشخصي للتجربة.');shortcutEl('shortcutPhone').focus();return;}
  const random = crypto.getRandomValues(new Uint32Array(1))[0];
  const code = String(1000+random%9000);
- sessionStorage.setItem(testKey,JSON.stringify({code,expires:Date.now()+30*60*1000}));
+ const entries=[{phone,message:'تجربة ربط تطبيق سما اللباب. رمز التجربة '+code}];
+ let batch;
+ shortcutBusy=true;
+ try{batch=await makeReceiptBatch(entries,'test');}
+ catch{showStatus('تعذّر حفظ التجربة على هذا الجهاز. ما فتحنا الإرسال.');return;}
+ finally{shortcutBusy=false;}
+ sessionStorage.setItem(testKey,JSON.stringify({code,receiptId:batch.id,expires:Date.now()+30*60*1000}));
  shortcutEl('shortcutVerify').hidden = false;
  shortcutEl('shortcutCode').value = '';
  showStatus('ارجع واكتب الرمز اللي وصلك من رقم المكتب. التجربة تخص رقمك وحده.');
- leaveForShortcut(prepareHandoff([{phone,message:'تجربة ربط تطبيق سما اللباب. رمز التجربة '+code}]));
+ leaveForShortcut(addReceiptCallback(prepareHandoff(entries),batch));
 }
 
 function confirmShortcutTest() {
@@ -1064,7 +1082,9 @@ function confirmShortcutTest() {
   showStatus('الرمز غير مطابق أو انتهت مدته. أدخل آخر رمز أو أعد التجربة.');
   return;
  }
+ if(!pending.resultReturned){showStatus('وصل رمز التجربة، لكن نتيجة الاختصار بعد ما رجعت للتطبيق. استلم النتيجة أولاً حتى نفعّل التأشير التلقائي.');return;}
  localStorage.setItem(shortcutReadyKey,'1');
+ localStorage.setItem(resultReadyKey,'1');
  sessionStorage.removeItem(testKey);
  shortcutEl('shortcutCode').value='';
  shortcutEl('shortcutPhone').value='';
@@ -1089,7 +1109,7 @@ async function dailyRows(rows) {
   const identity=JSON.stringify([row.account,row.phone,row.iqd,row.usd]);
   const digest=await crypto.subtle.digest('SHA-256',encoder.encode(identity));
   const key=day+'|'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-  return {key,phone:'+'+row.phone,message:row.message};
+  return {...row,key,phone:'+'+row.phone};
  }));
 }
 
@@ -1124,7 +1144,7 @@ function releaseHandoffs(db,rows) {
 async function startStatementHandoff() {
  if (shortcutBusy || !lastDecryptionPassword) return;
  if (unopenedShortcut?.batch) {showStatus('إذا ما انفتح الاختصار، اضغط «فتح الاختصار إذا ما انفتح».');return;}
- if (localStorage.getItem(shortcutReadyKey)!=='1') {openSetup();return;}
+ if (localStorage.getItem(shortcutReadyKey)!=='1'||localStorage.getItem(resultReadyKey)!=='1') {openSetup();showStatus('جرّب الربط مرة واحدة حتى نتأكد من رجوع نتيجة الإرسال.');return;}
  if(!transferNumber){showTransferSetup();return;}
  let seen;
  try{seen=statementList(records);}
@@ -1135,7 +1155,7 @@ async function startStatementHandoff() {
  button.disabled=true;
  shortcutBusy=true;
  userLeftPage();
- let db=null, fresh=[], launched=false;
+ let db=null, fresh=[], launched=false, receiptBatch=null;
  // Safari accepts promised ClipboardItem data when write() starts inside the tap.
  let supplyClipboard, cancelClipboard, clipboardWrite;
  const dryTarget=prepareHandoff(recipients.map(row=>({phone:'+'+row.phone,message:row.message})));
@@ -1166,7 +1186,8 @@ async function startStatementHandoff() {
   db=await openHandoffLog();
   fresh=await claimHandoffs(db,await dailyRows(recipients));
   if (!fresh.length) {showStatus('سبق تحويل كل هالأرصدة للاختصار اليوم. إذا انقطع الإرسال راجع المحادثات، واستخدم «فتح واتساب» للحساب الباقي.');return;}
-  const target=prepareHandoff(fresh);
+  receiptBatch=await makeReceiptBatch(fresh,'batch');
+  const target=addReceiptCallback(prepareHandoff(fresh),receiptBatch);
   if (target.clipboard) {
    if (!supplyClipboard) throw Error('clipboard');
    supplyClipboard(new Blob([target.text],{type:'text/plain'}));
@@ -1184,8 +1205,9 @@ async function startStatementHandoff() {
   launched=true;
  } catch {
   if (!launched && db && fresh.length) await releaseHandoffs(db,fresh);
+  if(!launched&&receiptBatch)localStorage.removeItem(receiptPrefix+receiptBatch.id);
   userLeftPage();
-  showStatus('تعذر فتح الاختصار. افتح التطبيق في Safari واسمح بالنسخ إذا كانت القائمة كبيرة، ثم جرّب مرة ثانية.');
+  showStatus('تعذّر تجهيز أو فتح الاختصار. ما تأشّر أي حساب. اسمح بالنسخ إذا كانت القائمة كبيرة ثم جرّب من نفس أيقونة التطبيق.');
  } finally {
   if(cancelClipboard) cancelClipboard(new Error('no clipboard handoff'));
   if(db) db.close();
@@ -1194,6 +1216,152 @@ async function startStatementHandoff() {
  }
 }
 
+// Shortcut results are matched to a locally saved batch before changing any account.
+const receiptPrefix='allubab_statement_receipt_v1:';
+const resultReadyKey='allubab_statement_results_ready_v1';
+let returnedReceipt=null,applyingReceipt=false;
+async function receiptDigest(value){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function receiptPhone(value){
+ const p=asciiDigits(value).trim().replace(/^\+/, '');
+ if(!/^[1-9]\d{7,14}$/.test(p))throw Error('invalid result phone');
+ return p;
+}
+function resultPhones(text){
+ if(typeof text!=='string'||text.length>100000)throw Error('invalid result');
+ const value=text.trim();
+ let rows;
+ if(value.startsWith('[')){rows=JSON.parse(value);if(!Array.isArray(rows)||rows.some(x=>typeof x!=='string'))throw Error('invalid list');}
+ else rows=value.split(/[\r\n]+/).filter(x=>x.trim());
+ if(!rows.length||rows.length>5000)throw Error('empty result');
+ return [...new Set(rows.map(receiptPhone))];
+}
+function receiptIdentity(row){return JSON.stringify([String(row.account),receiptPhone(row.phone),row.iqd,row.usd,row.message]);}
+async function makeReceiptBatch(rows,kind){
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+ const batch={id,kind,expires:Date.now()+24*60*60*1000,rows:await Promise.all(rows.map(async row=>({
+  phoneHash:await receiptDigest(receiptPhone(row.phone)),
+  identityHash:kind==='batch'?await receiptDigest(receiptIdentity(row)):null,
+  stableId:kind==='batch'?'account|customer|'+String(row.account):null
+ })))};
+ localStorage.setItem(receiptPrefix+id,JSON.stringify(batch));
+ if(!localStorage.getItem(receiptPrefix+id))throw Error('batch not saved');
+ return batch;
+}
+function receiptCallback(id,status){
+ const url=new URL(location.pathname,location.origin);
+ url.search=new URLSearchParams({statementReceipt:id,statementStatus:status}).toString();
+ return url.href;
+}
+function addReceiptCallback(target,batch){
+ const url=new URL(target.url);
+ url.hostname='x-callback-url';url.pathname='/run-shortcut';
+ for(const status of ['success','cancel','error'])url.searchParams.set('x-'+status,receiptCallback(batch.id,status));
+ target.url=url.href.replace(/\+/g,'%20');
+ return target;
+}
+function receiptNotice(message){
+ document.getElementById('receiptPanel').hidden=false;
+ document.getElementById('receiptStatus').textContent=message;
+}
+function validateReceipt(input){
+ if(!input||input.version!==1||!/^\w{48}$/.test(input.id)||!['success','cancel','error'].includes(input.status))throw Error('invalid receipt');
+ if(input.status==='success')resultPhones(input.result);
+ return {version:1,id:input.id,status:input.status,result:input.status==='success'?input.result:''};
+}
+function rememberReceipt(receipt){
+ returnedReceipt=validateReceipt(receipt);
+ sessionStorage.setItem('allubab_returned_receipt_v1',JSON.stringify(returnedReceipt));
+ document.getElementById('copyReceipt').hidden=false;
+}
+async function applyReturnedReceipt(){
+ if(!returnedReceipt||applyingReceipt)return;
+ const receipt=returnedReceipt;
+ let batch;
+ try{batch=JSON.parse(localStorage.getItem(receiptPrefix+receipt.id)||'null');}catch{}
+ if(!batch){receiptNotice('وصلت نتيجة الاختصار. إذا أرسلت من أيقونة التطبيق: انسخ النتيجة هنا، وافتح الأيقونة واضغط «استلام نتيجة الإرسال» والصقها.');return;}
+ if(batch.applied){receiptNotice('هذه النتيجة مسجّلة سابقاً؛ ما غيّرنا أي علامة.');return;}
+ if(batch.expires<Date.now()){receiptNotice('انتهت صلاحية هذه النتيجة. ما تأشّر أي حساب؛ راجع محادثات واتساب.');return;}
+ if(receipt.status!=='success'){
+  receiptNotice('توقف الاختصار قبل اكتماله. ما تأشّر أي حساب تلقائياً. راجع الرسائل التي أُرسلت قبل التوقف ولا تعِد إرسال الدفعة كاملة.');return;
+ }
+ if(!lastDecryptionPassword){receiptNotice('وصلت نتيجة الاختصار. افتح التطبيق برمز الدخول حتى تتطابق النتيجة مع الحسابات.');return;}
+ if(activeImports||writing){receiptNotice('انتظر اكتمال تحديث الكشف ثم اضغط «تثبيت النتيجة».');return;}
+ applyingReceipt=true;
+ try{
+  const phones=resultPhones(receipt.result);
+  const hashes=await Promise.all(phones.map(receiptDigest));
+  const expected=new Map(batch.rows.map(row=>[row.phoneHash,row]));
+  if(hashes.some(hash=>!expected.has(hash)))throw Error('unknown recipient');
+  if(batch.kind==='test'){
+   if(hashes.length!==1||batch.rows.length!==1)throw Error('test mismatch');
+   const pending=JSON.parse(sessionStorage.getItem(testKey)||'null');
+   if(!pending||pending.receiptId!==batch.id||pending.expires<Date.now())throw Error('test expired');
+   pending.resultReturned=true;
+   sessionStorage.setItem(testKey,JSON.stringify(pending));
+   openSetup();
+   receiptNotice('رجعت نتيجة التجربة وربطناها برقمك. اكتب رمز الواتساب واضغط «تأكيد التجربة».');
+  }else{
+   checkCurrent();
+   const snapshot=localStorage.getItem(MANUAL_KEY);
+   const current=statementList(records).recipients;
+   const eligible=new Map(await Promise.all(current.map(async row=>[await receiptDigest(receiptIdentity(row)),row])));
+   if(activeImports||writing||snapshot!==localStorage.getItem(MANUAL_KEY))throw Error('changed data');
+   const matched=hashes.map(hash=>expected.get(hash)).filter(row=>eligible.has(row.identityHash));
+   // Recheck exclusions after asynchronous hashing and before the synchronous write.
+   const currentIdentities=new Set(statementList(records).recipients.map(receiptIdentity));
+   const accepted=matched.filter(row=>currentIdentities.has(receiptIdentity(eligible.get(row.identityHash))));
+   const stable=readSentObject(SENT_STABLE_KEY)||{};
+   if(stable['receipt|'+batch.id]===true){receiptNotice('هذه النتيجة مثبتة سابقاً.');return;}
+   for(const row of accepted)stable[row.stableId]=true;
+   stable['receipt|'+batch.id]=true;
+   localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
+   render();
+   receiptNotice('تم تأشير '+accepted.length+' حساب من نتيجة الاختصار. '+(hashes.length-accepted.length)+' حساب تغيّر أو استُثني ولم نؤشّره. هذه علامة اكتمال إجراء الإرسال، وليست تأكيد وصول أو قراءة الرسالة.');
+  }
+  localStorage.setItem(receiptPrefix+batch.id,JSON.stringify({id:batch.id,applied:true,expires:batch.expires}));
+  sessionStorage.removeItem('allubab_returned_receipt_v1');
+  returnedReceipt=null;
+  document.getElementById('copyReceipt').hidden=true;
+ }catch(e){receiptNotice('تعذّر مطابقة أو حفظ النتيجة. ما راح نؤشّر بقية الحسابات بالتخمين. تأكد من النتيجة والكشف ثم جرّب تثبيتها مرة ثانية.');}
+ finally{applyingReceipt=false;}
+}
+function initReceiptUI(){
+ document.getElementById('openReceipt').addEventListener('click',()=>{
+  receiptNotice('الصق نتيجة الاختصار ثم اضغط «تثبيت النتيجة».');
+  document.getElementById('receiptInput').focus();
+ });
+ document.getElementById('applyReceipt').addEventListener('click',()=>{
+  try{
+   const text=document.getElementById('receiptInput').value.trim();
+   if(text)rememberReceipt(JSON.parse(text));
+   if(!returnedReceipt){receiptNotice('الصق نتيجة الاختصار أولاً.');return;}
+   applyReturnedReceipt();
+  }catch{receiptNotice('النص مو نتيجة صالحة. انسخها من زر «نسخ نتيجة الاختصار» في صفحة الرجوع.');}
+ });
+ document.getElementById('copyReceipt').addEventListener('click',async()=>{
+  if(!returnedReceipt)return;
+  const text=JSON.stringify(returnedReceipt);
+  try{await navigator.clipboard.writeText(text);receiptNotice('اننسخت النتيجة. افتح أيقونة تطبيق الديون، ثم «استلام نتيجة الإرسال»، والصق وثبّت.');}
+  catch{const input=document.getElementById('receiptInput');input.value=text;input.focus();input.select();receiptNotice('اضغط مطوّلاً على النص وانسخه، ثم الصقه داخل تطبيق الديون.');}
+ });
+ try{
+  const params=new URLSearchParams(location.search);
+  if(params.has('statementReceipt')){
+   const incoming={version:1,id:params.get('statementReceipt'),status:params.get('statementStatus'),result:params.get('result')||''};
+   history.replaceState(null,'',location.pathname);
+   rememberReceipt(incoming);
+  }else{
+   const saved=sessionStorage.getItem('allubab_returned_receipt_v1');
+   if(saved)rememberReceipt(JSON.parse(saved));
+  }
+  if(returnedReceipt)applyReturnedReceipt();
+ }catch{receiptNotice('وصلت نتيجة غير مكتملة من الاختصار. ما تأشّر أي حساب. تأكد أن Text يحتوي Repeat Item وأن Stop and Output يرجّع Repeat Results.');}
+}
+
+initReceiptUI();
 shortcutEl('tryShortcut').addEventListener('click',testShortcut);
 shortcutEl('verifyShortcut').addEventListener('click',confirmShortcutTest);
 shortcutEl('sendStatements').addEventListener('click',startStatementHandoff);
@@ -1215,3 +1383,4 @@ shortcutEl('reopenShortcut').addEventListener('click',()=>{
 
 </script>
 </body></html>
+
