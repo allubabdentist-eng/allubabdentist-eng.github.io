@@ -1396,8 +1396,8 @@ async function importProgressLog(text){
  try{
   if(!lastDecryptionPassword){receiptNotice('افتح التطبيق أولاً، ثم الصق سجل التقدم داخل نفس الأيقونة التي أرسلت منها.');return;}
   const log=await parseProgressLog(text);
-  // Exact payload binding plus an ordered prefix prevent accepting a different batch or input dictionary as completion.
-  const matches=pendingReceiptBatches().filter(b=>b.payloadHash===log.payloadHash&&log.hashes.length<=b.rows.length&&log.hashes.every((hash,i)=>hash===b.rows[i].phoneHash));
+  // Dictionary iteration order may vary on iOS. Bind the exact payload and validate membership, without inferring any unattempted recipients.
+  const matches=pendingReceiptBatches().filter(b=>b.payloadHash===log.payloadHash&&log.hashes.length<=b.rows.length&&log.hashes.every(hash=>b.rows.some(row=>row.phoneHash===hash)));
   if(matches.length!==1){receiptNotice('السجل لا يطابق دفعة واحدة محفوظة على هذا الجهاز. ما تأشّر أي حساب. لا تلصق أرقاماً وحدها؛ يلزم سجل الاختصار الكامل ومن نفس التشغيل.');return;}
   rememberReceipt({version:1,id:matches[0].id,status:'success',result:log.phones.join('\n'),partial:true});
   await applyReturnedReceipt();
