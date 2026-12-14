@@ -1346,7 +1346,7 @@ async function applyReturnedReceipt(){
    batch.completedHashes=[...new Set([...(batch.completedHashes||[]),...hashes])];
    localStorage.setItem(receiptPrefix+batch.id,JSON.stringify(batch));
    receiptNotice('انحفظ تقدم الاختصار: '+hashes.length+' إجراء إرسال مكتمل. الحسابات المطابقة تأشّرت. راجع «مراجعة إرسال متوقف»؛ لا نعتبر بقية الدفعة غير مرسلة تلقائياً.');
-  }else localStorage.setItem(receiptPrefix+batch.id,JSON.stringify({id:batch.id,applied:true,expires:batch.expires}));
+  }else localStorage.setItem(receiptPrefix+batch.id,JSON.stringify(batch.kind==='test'?{...batch,applied:true}:{id:batch.id,applied:true,expires:batch.expires}));
   sessionStorage.removeItem('allubab_returned_receipt_v1');
   returnedReceipt=null;
   document.getElementById('copyReceipt').hidden=true;
@@ -1366,14 +1366,14 @@ async function payloadDigest(payload){
  rows.sort((a,b)=>a[0].localeCompare(b[0],'en'));
  return receiptDigest(JSON.stringify(rows));
 }
-function pendingReceiptBatches(){
+function pendingReceiptBatches(includeTest=false){
  const batches=[];
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);
   if(!key?.startsWith(receiptPrefix))continue;
   try{
    const b=JSON.parse(localStorage.getItem(key));
-   if(b.kind==='batch'&&!b.applied&&Array.isArray(b.rows)&&b.expires>Date.now())batches.push(b);
+   if(((b.kind==='batch'&&!b.applied)||(includeTest&&b.kind==='test'))&&Array.isArray(b.rows)&&b.expires>Date.now())batches.push(b);
   }catch{}
  }
  return batches.sort((a,b)=>a.expires-b.expires);
@@ -1397,8 +1397,15 @@ async function importProgressLog(text){
   if(!lastDecryptionPassword){receiptNotice('افتح التطبيق أولاً، ثم الصق سجل التقدم داخل نفس الأيقونة التي أرسلت منها.');return;}
   const log=await parseProgressLog(text);
   // Dictionary iteration order may vary on iOS. Bind the exact payload and validate membership, without inferring any unattempted recipients.
-  const matches=pendingReceiptBatches().filter(b=>b.payloadHash===log.payloadHash&&log.hashes.length<=b.rows.length&&log.hashes.every(hash=>b.rows.some(row=>row.phoneHash===hash)));
+  const matches=pendingReceiptBatches(true).filter(b=>b.payloadHash===log.payloadHash&&log.hashes.length<=b.rows.length&&log.hashes.every(hash=>b.rows.some(row=>row.phoneHash===hash)));
   if(matches.length!==1){receiptNotice('السجل لا يطابق دفعة واحدة محفوظة على هذا الجهاز. ما تأشّر أي حساب. لا تلصق أرقاماً وحدها؛ يلزم سجل الاختصار الكامل ومن نفس التشغيل.');return;}
+  if(matches[0].kind==='test'){
+   const pending=JSON.parse(sessionStorage.getItem(testKey)||'null');
+   if(!pending||pending.receiptId!==matches[0].id||pending.expires<Date.now()||log.hashes.length!==1)throw Error('test progress mismatch');
+   pending.resultReturned=true;pending.progressValidated=true;
+   sessionStorage.setItem(testKey,JSON.stringify(pending));
+   openSetup();receiptNotice('نجح حفظ سجل التجربة ومطابقته برقمك. اكتب رمز الواتساب في إعداد الاختصار واضغط «تأكيد التجربة». لم تُرسل أي رسالة للزبائن من هذه التجربة.');return;
+  }
   rememberReceipt({version:1,id:matches[0].id,status:'success',result:log.phones.join('\n'),partial:true});
   await applyReturnedReceipt();
  }catch{receiptNotice('سجل التقدم ناقص أو غير صالح. ما تأشّر أي حساب. استخدم «مراجعة إرسال متوقف» للحسابات التي تحققت منها بواتساب.');}
