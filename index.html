@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-app-version="39">
+<html lang="ar" dir="rtl" data-app-version="40">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -135,7 +135,7 @@
  </details>
  <button id="reviewInterrupted" class="toolbtn" type="button">مراجعة إرسال متوقف</button>
  <details class="debts-import shortcut-setup">
-  <summary>حفظ التقدم إذا توقف واتساب — تحديث 39</summary>
+  <summary>حفظ التقدم إذا توقف واتساب — تحديث 40</summary>
   <p>عدّل الاختصار مرة واحدة. بعد كل Send Message ناجح، وقبل Text القديم، أضف هذه الإجراءات بالترتيب:</p>
   <ol>
    <li><bdi>Add to Variable</bdi>: أضف <bdi>Repeat Item</bdi> إلى متغير اسمه <bdi>SentPhones</bdi>.</li>
@@ -1204,7 +1204,7 @@ async function startStatementHandoff() {
   if(!recipients.length) {showStatus('ماكو حساب غير مرسل ومؤهّل بعد الاستثناءات. أرقام تحتاج مراجعة: '+skipped);return;}
   db=await openHandoffLog();
   fresh=await claimHandoffs(db,await dailyRows(recipients));
-  if (!fresh.length) {showStatus('الأرصدة الباقية سبق تحويلها للاختصار اليوم. اضغط «مراجعة إرسال متوقف» وثبّت ما أُرسل وما تأكدت أنه لم يُرسل قبل الاستكمال.');return;}
+  if (!fresh.length) {showStatus('الأرصدة الباقية سبق تحويلها للاختصار اليوم. اضغط «مراجعة إرسال متوقف» وراجع الحالات أو اسمح بإعادة إرسال المعلّق.');return;}
   receiptBatch=await makeReceiptBatch(fresh,'batch');
   const target=addReceiptCallback(prepareHandoff(fresh),receiptBatch);
   if (target.clipboard) {
@@ -1422,10 +1422,10 @@ async function recoveryRows(batch){
 }
 async function openInterruptedReview(){
  const sheet=document.getElementById('interruptedSheet');
- sheet.replaceChildren();
+ sheet.replaceChildren();sheet.scrollTop=0;
  const heading=document.createElement('h2');heading.textContent='مراجعة إرسال متوقف';sheet.append(heading);
  const close=document.createElement('button');close.textContent='إغلاق';close.className='toolbtn';close.onclick=()=>sheet.close();sheet.append(close);
- const help=document.createElement('p');help.className='hint';help.textContent='أولاً الصق سجل التقدم إن كان موجوداً. للدفعة القديمة، راجع محادثات واتساب وحدّد حالة الحسابات التي تأكدت منها فقط. «غير معروف» يبقى محجوزاً ولا يعاد إرساله. لا تختَر «لم يُرسل» اعتماداً على عدّاد التطبيق.';sheet.append(help);
+ const help=document.createElement('p');help.className='hint';help.textContent='أولاً الصق سجل التقدم إن كان موجوداً. للدفعة القديمة، راجع محادثات واتساب وحدّد حالة الحسابات التي تأكدت منها فقط. «غير معروف» يبقى محجوزاً إلا إذا سمحت بإعادة الإرسال أدناه. لا تختَر «لم يُرسل» اعتماداً على عدّاد التطبيق.';sheet.append(help);
  const message=document.createElement('p');message.setAttribute('role','status');sheet.append(message);
  if(!sheet.open)sheet.showModal();
  if(!lastDecryptionPassword||activeImports||writing||shortcutBusy){message.textContent='افتح التطبيق وانتظر اكتمال العمل الجاري أولاً.';return;}
@@ -1449,6 +1449,29 @@ async function openInterruptedReview(){
   }
   if(!choices.length){message.textContent+=' لا توجد حسابات مطابقة قابلة للمراجعة؛ قد تكون الأرصدة أو الاستثناءات تغيّرت.';return;}
   const save=document.createElement('button');save.className='primary';save.textContent='حفظ الحالات المؤكدة وإتاحة غير المرسل';sheet.append(save);
+  const retryable=choices.filter(c=>!c.select.disabled&&!batch.completedHashes?.includes(c.item.phoneHash));
+  if(retryable.length){
+   const retry=document.createElement('button');retry.type='button';retry.id='allowBatchRetry';retry.className='primary';
+   retry.textContent='إتاحة إعادة الإرسال للمعلّقين ('+retryable.length+')';
+   const note=document.createElement('p');note.className='hint';
+   note.textContent='للدفعة المعروضة فقط. قد تتكرر الرسالة لمن استلمها سابقاً. تبقى الاستثناءات وعلامات الإرسال المؤكدة محفوظة. الإتاحة وحدها لا ترسل رسائل.';
+   message.after(retry,note);
+   retry.onclick=async()=>{
+    if(choices.some(c=>!c.select.disabled&&c.select.value!=='unknown')){
+     message.textContent='احفظ تعديلاتك الفردية أولاً بالزر أسفل القائمة أو أعد فتح المراجعة.';return;
+    }
+    if(!confirm('تسمح بإعادة إرسال كشوف '+retryable.length+' حساب من هذه الدفعة حتى لو استلم بعضهم الرسالة سابقاً؟ لن تُرسل أي رسالة الآن.'))return;
+    retry.disabled=save.disabled=true;
+    try{
+     await saveInterruptedReview(batch.id,retryable.map(c=>({hash:c.item.phoneHash,status:'retry'})));
+     sheet.close();
+     showStatus('تمت إتاحة إعادة الإرسال لـ '+retryable.length+' حساب. ما انرسلت أي رسالة الآن. اضغط «إرسال الدفعة التالية» لإرسال حتى 10 حسابات.');
+    }catch{
+     message.textContent='تعذّر إتمام الإتاحة. أغلق المراجعة وافتحها مجدداً للتحقق من الحالات.';
+     retry.disabled=save.disabled=false;
+    }
+   };
+  }
   save.onclick=async()=>{
    const chosen=choices.filter(c=>c.select.value!=='unknown').map(c=>({hash:c.item.phoneHash,status:c.select.value}));
    if(!chosen.length){message.textContent='حدّد فقط الحالات التي تحققت منها في واتساب.';return;}
@@ -1461,7 +1484,7 @@ async function openInterruptedReview(){
  }catch{message.textContent='تعذّر مطابقة الدفعة بالكشف الحالي. لم نغيّر أي حالة.';}
 }
 async function saveInterruptedReview(id,choices){
- if(shortcutBusy||activeImports||writing||!lastDecryptionPassword)throw Error('busy');
+ if(shortcutBusy||applyingReceipt||activeImports||writing||!lastDecryptionPassword)throw Error('busy');
  shortcutBusy=true;
  let db;
  try{
@@ -1471,7 +1494,7 @@ async function saveInterruptedReview(id,choices){
   if(new Set(choices.map(c=>c.hash)).size!==choices.length)throw Error('duplicate choices');
   const selected=choices.map(choice=>{
    const entry=byHash.get(choice.hash);
-   if(!entry||!['sent','unsent'].includes(choice.status)||batch.reviewed?.[choice.hash])throw Error('invalid choice');
+   if(!entry||!['sent','unsent','retry'].includes(choice.status)||batch.reviewed?.[choice.hash])throw Error('invalid choice');
    return {...entry,status:choice.status};
   });
   db=await openHandoffLog();
@@ -1479,6 +1502,24 @@ async function saveInterruptedReview(id,choices){
   const identities=new Set(statementList(records).recipients.map(receiptIdentity));
   if(activeImports||writing||selected.some(x=>!identities.has(receiptIdentity(x.row))))throw Error('changed data');
   const stable=readSentObject(SENT_STABLE_KEY)||{};
+  if(selected.some(x=>x.status==='retry')){
+   // Release the original handoff only. Never label an unknown delivery as unsent.
+   const key=receiptPrefix+id, original=JSON.stringify(batch);
+   if(batch.kind!=='batch'||batch.id!==id||applyingReceipt||localStorage.getItem(key)!==original||
+      stable['receipt|'+id]||selected.some(x=>x.status!=='retry'||stable[x.item.stableId]===true||
+      batch.completedHashes?.includes(x.item.phoneHash)||x.item.stableId!=='account|customer|'+x.row.account))throw Error('changed status');
+   const blocked=new Set(pendingReceiptBatches().filter(b=>b.id!==id).flatMap(b=>b.rows.filter(i=>!b.reviewed?.[i.phoneHash]).map(i=>i.identityHash)));
+   if(selected.some(x=>blocked.has(x.item.identityHash)))throw Error('overlapping batches');
+   batch.reviewed=batch.reviewed||{};
+   for(const x of selected)batch.reviewed[x.item.phoneHash]='retry';
+   batch.retryAllowedAt=Date.now();
+   batch.applied=batch.rows.every(r=>batch.reviewed[r.phoneHash]||stable[r.stableId]===true||batch.completedHashes?.includes(r.phoneHash));
+   const updated=JSON.stringify(batch);
+   localStorage.setItem(key,updated);
+   try{await releaseHandoffs(db,selected);}
+   catch(error){if(localStorage.getItem(key)===updated)localStorage.setItem(key,original);throw error;}
+   return;
+  }
   if(selected.some(x=>x.status==='unsent'&&stable[x.item.stableId]===true))throw Error('already sent');
   for(const entry of selected)if(entry.status==='sent')stable[entry.item.stableId]=true;
   // Persist confirmed sends before releasing any retry locks. A failed write leaves retries blocked.
