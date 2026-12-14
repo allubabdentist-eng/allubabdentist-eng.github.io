@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-app-version="38">
+<html lang="ar" dir="rtl" data-app-version="39">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -87,9 +87,10 @@
 <section id="receiptPanel" class="wrap" hidden aria-label="نتيجة الاختصار">
  <p id="receiptStatus" role="status" style="line-height:1.8"></p>
  <button id="copyReceipt" class="toolbtn" type="button" hidden>نسخ نتيجة الاختصار</button>
- <label for="receiptInput">نتيجة الإرسال</label>
+ <label for="receiptInput">نتيجة الإرسال أو سجل التقدم المنسوخ من الاختصار</label>
  <textarea id="receiptInput" class="search" dir="ltr" rows="2" autocomplete="off" placeholder="الصق النتيجة هنا"></textarea>
  <button id="applyReceipt" class="toolbtn" type="button">تثبيت النتيجة</button>
+ <p class="sub">سجل التقدم يبدأ بـ ALLUBAB-PARTIAL-V1. لا تلصق رمز التجربة هنا.</p>
 </section>
 <div id="lockScreen" class="lock">
  <div class="lockbox">
@@ -132,6 +133,22 @@
   <summary id="bulkExclusionCount"></summary>
   <ul id="bulkExclusionNames"></ul>
  </details>
+ <button id="reviewInterrupted" class="toolbtn" type="button">مراجعة إرسال متوقف</button>
+ <details class="debts-import shortcut-setup">
+  <summary>حفظ التقدم إذا توقف واتساب — تحديث 39</summary>
+  <p>عدّل الاختصار مرة واحدة. بعد كل Send Message ناجح، وقبل Text القديم، أضف هذه الإجراءات بالترتيب:</p>
+  <ol>
+   <li><bdi>Add to Variable</bdi>: أضف <bdi>Repeat Item</bdi> إلى متغير اسمه <bdi>SentPhones</bdi>.</li>
+   <li><bdi>Combine Text</bdi>: اجمع <bdi>SentPhones</bdi> باستخدام <bdi>New Lines</bdi>.</li>
+   <li><bdi>Text</bdi> جديد من أربعة أسطر: <pre dir="ltr">ALLUBAB-PARTIAL-V1
+[Shortcut Input]
+ALLUBAB-SENT
+[Combined Text]</pre>السطران بين الأقواس متغيرات زرقاء، لا تكتب أسماءها كنص. اختر Combined Text من الإجراء السابق.</li>
+   <li><bdi>Copy to Clipboard</bdi>: انسخ ناتج Text الجديد. فعّل <bdi>Local Only</bdi> إن ظهر الخيار.</li>
+  </ol>
+  <p>خلي Text القديم الذي يحتوي Repeat Item آخر إجراء داخل التكرار، وخلّي Stop and Output بعد End Repeat كما هو. إذا توقف الاختصار: ارجع مباشرة للتطبيق، افتح «استلام نتيجة الإرسال»، الصق وثبّت قبل أن تنسخ أي شيء آخر. هذا يسجل اكتمال إجراء الإرسال، وليس تأكيد التسليم.</p>
+  <p>السجل يتضمن مدخلات الدفعة وأرقام الإجراءات المكتملة، ويبقى في حافظة جهازك. التطبيق يطابقه بالدفعة قبل التأشير. إذا فشل أول إرسال فلن يوجد سجل تقدم لهذا التشغيل. الدفعات القديمة تحتاج مراجعة واتساب يدوياً.</p>
+ </details>
  <section id="transferSetup" class="debts-import shortcut-setup" hidden aria-labelledby="transferTitle">
   <strong id="transferTitle">رقم تحويل الماستركارد</strong>
   <label for="transferNumber">ثبّت رقم التحويل باسم محمد خالد على هذا الجهاز مرة واحدة.</label>
@@ -173,6 +190,7 @@
  <div id="noresults" class="noresults">ماكو اسم مطابق للبحث.</div>
 </div>
 <dialog class="ledger" id="ledgerSheet" aria-labelledby="ledgerTitle"></dialog>
+<dialog class="ledger" id="interruptedSheet" aria-label="مراجعة إرسال متوقف"></dialog>
 <div id="ledgerNotice" role="status" hidden></div>
 <script>
 const AAD=new TextEncoder().encode('sama-allubab-debts-v2-gzip');
@@ -1102,8 +1120,8 @@ function openHandoffLog() {
  });
 }
 
-async function dailyRows(rows) {
- const day = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+async function dailyRows(rows,at=Date.now()) {
+ const day = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
  const encoder=new TextEncoder();
  return Promise.all(rows.map(async row=>{
   const identity=JSON.stringify([row.account,row.phone,row.iqd,row.usd]);
@@ -1124,7 +1142,7 @@ function claimHandoffs(db,rows) {
   let fresh=[];
   read.onsuccess=()=>{
    const prior=new Set(read.result);
-   fresh=rows.filter(row=>!prior.has(row.key));
+   fresh=rows.filter(row=>!prior.has(row.key)).slice(0,10);
    for(const row of fresh) log.add(1,row.key);
   };
   tx.oncomplete=()=>resolve(fresh);
@@ -1149,7 +1167,8 @@ async function startStatementHandoff() {
  let seen;
  try{seen=statementList(records);}
  catch{showStatus('تعذّر التحقق من الأسماء المستثناة. افتح التطبيق مرة ثانية.');return;}
- const {recipients,skipped}=seen;
+ const sent=readSentObject(SENT_STABLE_KEY)||{};
+ const recipients=seen.recipients.filter(row=>sent['account|customer|'+row.account]!==true),skipped=seen.skipped;
  if (activeImports||writing) {showStatus('جاري استيراد الكشف. اضغط الإرسال بعد ما يكتمل التحديث.');return;}
  const button=shortcutEl('sendStatements');
  button.disabled=true;
@@ -1180,12 +1199,12 @@ async function startStatementHandoff() {
   records=combineRecords();
   render();showImportInfo();
   const snapshot=JSON.stringify(seen);
-  const stillCurrent=()=>!activeImports && !writing && manualSource===localStorage.getItem(MANUAL_KEY) && snapshot===JSON.stringify(statementList(records));
+  const stillCurrent=()=>!activeImports && !writing && manualSource===localStorage.getItem(MANUAL_KEY) && snapshot===JSON.stringify(statementList(records)) && JSON.stringify(sent)===JSON.stringify(readSentObject(SENT_STABLE_KEY)||{});
   if(!stillCurrent()) {showStatus('تغيّر الكشف أو تغيّرت الأسماء المستثناة. راجع القائمة قبل الإرسال.');return;}
-  if(!recipients.length) {showStatus('ماكو حساب مؤهّل للإرسال بعد الاستثناءات. أرقام تحتاج مراجعة: '+skipped);return;}
+  if(!recipients.length) {showStatus('ماكو حساب غير مرسل ومؤهّل بعد الاستثناءات. أرقام تحتاج مراجعة: '+skipped);return;}
   db=await openHandoffLog();
   fresh=await claimHandoffs(db,await dailyRows(recipients));
-  if (!fresh.length) {showStatus('سبق تحويل كل هالأرصدة للاختصار اليوم. إذا انقطع الإرسال راجع المحادثات، واستخدم «فتح واتساب» للحساب الباقي.');return;}
+  if (!fresh.length) {showStatus('الأرصدة الباقية سبق تحويلها للاختصار اليوم. اضغط «مراجعة إرسال متوقف» وثبّت ما أُرسل وما تأكدت أنه لم يُرسل قبل الاستكمال.');return;}
   receiptBatch=await makeReceiptBatch(fresh,'batch');
   const target=addReceiptCallback(prepareHandoff(fresh),receiptBatch);
   if (target.clipboard) {
@@ -1197,8 +1216,7 @@ async function startStatementHandoff() {
    await releaseHandoffs(db,fresh);
    showStatus('تغيّر الكشف أو تغيّرت الأسماء المستثناة أثناء التجهيز. راجع القائمة قبل الإرسال.');return;
   }
-  const prior=recipients.length-fresh.length;
-  showStatus('للإرسال من الاختصار: '+fresh.length+' · سبق تحويله اليوم: '+prior+' · يحتاج مراجعة الرقم أو الكشف: '+skipped+'. راجع واتساب لتأكيد الوصول.');
+  showStatus('الدفعة الحالية: '+fresh.length+' حسابات كحد أقصى 10. ثبّت النتيجة قبل الدفعة التالية. أرقام تحتاج مراجعة: '+skipped+'. إذا توقف الاختصار، الصق سجل التقدم قبل نسخ شيء آخر.');
   target.batch=true;
   target.current=stillCurrent;
   leaveForShortcut(target);
@@ -1241,10 +1259,12 @@ function resultPhones(text){
 function receiptIdentity(row){return JSON.stringify([String(row.account),receiptPhone(row.phone),row.iqd,row.usd,row.message]);}
 async function makeReceiptBatch(rows,kind){
  const id=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
- const batch={id,kind,expires:Date.now()+24*60*60*1000,rows:await Promise.all(rows.map(async row=>({
+ const created=Date.now();
+ const batch={id,kind,created,expires:created+24*60*60*1000,payloadHash:await payloadDigest(Object.fromEntries(rows.map(row=>['+'+receiptPhone(row.phone),row.message]))),rows:await Promise.all(rows.map(async row=>({
   phoneHash:await receiptDigest(receiptPhone(row.phone)),
   identityHash:kind==='batch'?await receiptDigest(receiptIdentity(row)):null,
-  stableId:kind==='batch'?'account|customer|'+String(row.account):null
+  stableId:kind==='batch'?'account|customer|'+String(row.account):null,
+  handoffKey:row.key||null
  })))};
  localStorage.setItem(receiptPrefix+id,JSON.stringify(batch));
  if(!localStorage.getItem(receiptPrefix+id))throw Error('batch not saved');
@@ -1269,7 +1289,7 @@ function receiptNotice(message){
 function validateReceipt(input){
  if(!input||input.version!==1||!/^\w{48}$/.test(input.id)||!['success','cancel','error'].includes(input.status))throw Error('invalid receipt');
  if(input.status==='success')resultPhones(input.result);
- return {version:1,id:input.id,status:input.status,result:input.status==='success'?input.result:''};
+ return {version:1,id:input.id,status:input.status,result:input.status==='success'?input.result:'',partial:input.partial===true};
 }
 function rememberReceipt(receipt){
  returnedReceipt=validateReceipt(receipt);
@@ -1295,6 +1315,7 @@ async function applyReturnedReceipt(){
   const hashes=await Promise.all(phones.map(receiptDigest));
   const expected=new Map(batch.rows.map(row=>[row.phoneHash,row]));
   if(hashes.some(hash=>!expected.has(hash)))throw Error('unknown recipient');
+  if(!receipt.partial&&hashes.length!==batch.rows.length)throw Error('incomplete success');
   if(batch.kind==='test'){
    if(hashes.length!==1||batch.rows.length!==1)throw Error('test mismatch');
    const pending=JSON.parse(sessionStorage.getItem(testKey)||'null');
@@ -1316,26 +1337,164 @@ async function applyReturnedReceipt(){
    const stable=readSentObject(SENT_STABLE_KEY)||{};
    if(stable['receipt|'+batch.id]===true){receiptNotice('هذه النتيجة مثبتة سابقاً.');return;}
    for(const row of accepted)stable[row.stableId]=true;
-   stable['receipt|'+batch.id]=true;
+   if(!receipt.partial)stable['receipt|'+batch.id]=true;
    localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
    render();
    receiptNotice('تم تأشير '+accepted.length+' حساب من نتيجة الاختصار. '+(hashes.length-accepted.length)+' حساب تغيّر أو استُثني ولم نؤشّره. هذه علامة اكتمال إجراء الإرسال، وليست تأكيد وصول أو قراءة الرسالة.');
   }
-  localStorage.setItem(receiptPrefix+batch.id,JSON.stringify({id:batch.id,applied:true,expires:batch.expires}));
+  if(receipt.partial){
+   batch.completedHashes=[...new Set([...(batch.completedHashes||[]),...hashes])];
+   localStorage.setItem(receiptPrefix+batch.id,JSON.stringify(batch));
+   receiptNotice('انحفظ تقدم الاختصار: '+hashes.length+' إجراء إرسال مكتمل. الحسابات المطابقة تأشّرت. راجع «مراجعة إرسال متوقف»؛ لا نعتبر بقية الدفعة غير مرسلة تلقائياً.');
+  }else localStorage.setItem(receiptPrefix+batch.id,JSON.stringify({id:batch.id,applied:true,expires:batch.expires}));
   sessionStorage.removeItem('allubab_returned_receipt_v1');
   returnedReceipt=null;
   document.getElementById('copyReceipt').hidden=true;
  }catch(e){receiptNotice('تعذّر مطابقة أو حفظ النتيجة. ما راح نؤشّر بقية الحسابات بالتخمين. تأكد من النتيجة والكشف ثم جرّب تثبيتها مرة ثانية.');}
  finally{applyingReceipt=false;}
 }
+async function payloadDigest(payload){
+ if(!payload||Array.isArray(payload)||typeof payload!=='object')throw Error('invalid payload');
+ const entries=Object.entries(payload);
+ if(!entries.length||entries.length>5000)throw Error('invalid payload size');
+ const seen=new Set();
+ const rows=entries.map(([phone,message])=>{
+  const normalized=receiptPhone(phone);
+  if(seen.has(normalized)||typeof message!=='string')throw Error('invalid payload entry');
+  seen.add(normalized);return [normalized,message];
+ });
+ rows.sort((a,b)=>a[0].localeCompare(b[0],'en'));
+ return receiptDigest(JSON.stringify(rows));
+}
+function pendingReceiptBatches(){
+ const batches=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(!key?.startsWith(receiptPrefix))continue;
+  try{
+   const b=JSON.parse(localStorage.getItem(key));
+   if(b.kind==='batch'&&!b.applied&&Array.isArray(b.rows)&&b.expires>Date.now())batches.push(b);
+  }catch{}
+ }
+ return batches.sort((a,b)=>a.expires-b.expires);
+}
+async function parseProgressLog(text){
+ if(typeof text!=='string'||text.length>3000000)throw Error('invalid progress');
+ const normalized=text.replace(/\r\n/g,'\n').trim();
+ const header='ALLUBAB-PARTIAL-V1\n',separator='\nALLUBAB-SENT\n';
+ if(!normalized.startsWith(header))throw Error('invalid progress header');
+ const split=normalized.lastIndexOf(separator);
+ if(split<header.length)throw Error('missing progress entries');
+ const payload=JSON.parse(normalized.slice(header.length,split));
+ const payloadHash=await payloadDigest(payload);
+ const raw=normalized.slice(split+separator.length).split('\n').filter(x=>x.trim()).map(receiptPhone);
+ if(!raw.length||new Set(raw).size!==raw.length)throw Error('invalid progress phones');
+ const hashes=await Promise.all(raw.map(receiptDigest));
+ return {payloadHash,phones:raw,hashes};
+}
+async function importProgressLog(text){
+ try{
+  if(!lastDecryptionPassword){receiptNotice('افتح التطبيق أولاً، ثم الصق سجل التقدم داخل نفس الأيقونة التي أرسلت منها.');return;}
+  const log=await parseProgressLog(text);
+  // Exact payload binding plus an ordered prefix prevent accepting a different batch or input dictionary as completion.
+  const matches=pendingReceiptBatches().filter(b=>b.payloadHash===log.payloadHash&&log.hashes.length<=b.rows.length&&log.hashes.every((hash,i)=>hash===b.rows[i].phoneHash));
+  if(matches.length!==1){receiptNotice('السجل لا يطابق دفعة واحدة محفوظة على هذا الجهاز. ما تأشّر أي حساب. لا تلصق أرقاماً وحدها؛ يلزم سجل الاختصار الكامل ومن نفس التشغيل.');return;}
+  rememberReceipt({version:1,id:matches[0].id,status:'success',result:log.phones.join('\n'),partial:true});
+  await applyReturnedReceipt();
+ }catch{receiptNotice('سجل التقدم ناقص أو غير صالح. ما تأشّر أي حساب. استخدم «مراجعة إرسال متوقف» للحسابات التي تحققت منها بواتساب.');}
+}
+async function recoveryRows(batch){
+ checkCurrent();
+ const source=localStorage.getItem(MANUAL_KEY);
+ const current=statementList(records).recipients;
+ const eligible=new Map(await Promise.all(current.map(async row=>[await receiptDigest(receiptIdentity(row)),row])));
+ if(activeImports||writing||source!==localStorage.getItem(MANUAL_KEY))throw Error('changed data');
+ const matched=batch.rows.map(item=>({item,row:eligible.get(item.identityHash)})).filter(x=>x.row);
+ const legacy=await dailyRows(matched.map(x=>x.row),batch.created||batch.expires-86400000);
+ return matched.map((x,i)=>({...x,key:x.item.handoffKey||legacy[i].key}));
+}
+async function openInterruptedReview(){
+ const sheet=document.getElementById('interruptedSheet');
+ sheet.replaceChildren();
+ const heading=document.createElement('h2');heading.textContent='مراجعة إرسال متوقف';sheet.append(heading);
+ const close=document.createElement('button');close.textContent='إغلاق';close.className='toolbtn';close.onclick=()=>sheet.close();sheet.append(close);
+ const help=document.createElement('p');help.className='hint';help.textContent='أولاً الصق سجل التقدم إن كان موجوداً. للدفعة القديمة، راجع محادثات واتساب وحدّد حالة الحسابات التي تأكدت منها فقط. «غير معروف» يبقى محجوزاً ولا يعاد إرساله. لا تختَر «لم يُرسل» اعتماداً على عدّاد التطبيق.';sheet.append(help);
+ const message=document.createElement('p');message.setAttribute('role','status');sheet.append(message);
+ if(!sheet.open)sheet.showModal();
+ if(!lastDecryptionPassword||activeImports||writing||shortcutBusy){message.textContent='افتح التطبيق وانتظر اكتمال العمل الجاري أولاً.';return;}
+ try{
+  const batches=pendingReceiptBatches();
+  if(!batches.length){message.textContent='لا توجد دفعة معلّقة خلال آخر 24 ساعة.';return;}
+  const batch=batches[0], rows=await recoveryRows(batch), sent=readSentObject(SENT_STABLE_KEY)||{};
+  const choices=[];
+  message.textContent='دفعة '+new Date(batch.created||batch.expires-86400000).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'})+' — '+batch.rows.length+' حساب. المراجعة للدفعة الأقدم أولاً.';
+  for(const entry of rows){
+   if(batch.reviewed?.[entry.item.phoneHash])continue;
+   const card=document.createElement('div');card.className='entry';
+   const record=records.find(r=>stableSentId(r)===entry.item.stableId);
+   const label=document.createElement('label');label.textContent=(record?.name||entry.row.account)+' — +'+entry.row.phone;
+   const select=document.createElement('select');
+   for(const [value,text]of [['unknown','غير معروف — لا تعد الإرسال'],['sent','تحققت من واتساب: تم الإرسال'],['unsent','تحققت من واتساب: لم يُرسل']]){
+    const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);
+   }
+   if(sent[entry.item.stableId]===true){select.value='sent';select.disabled=true;}
+   label.append(select);card.append(label);sheet.append(card);choices.push({...entry,select});
+  }
+  if(!choices.length){message.textContent+=' لا توجد حسابات مطابقة قابلة للمراجعة؛ قد تكون الأرصدة أو الاستثناءات تغيّرت.';return;}
+  const save=document.createElement('button');save.className='primary';save.textContent='حفظ الحالات المؤكدة وإتاحة غير المرسل';sheet.append(save);
+  save.onclick=async()=>{
+   const chosen=choices.filter(c=>c.select.value!=='unknown').map(c=>({hash:c.item.phoneHash,status:c.select.value}));
+   if(!chosen.length){message.textContent='حدّد فقط الحالات التي تحققت منها في واتساب.';return;}
+   const unsent=chosen.filter(c=>c.status==='unsent').length;
+   if(unsent&&!confirm('تأكدت من واتساب أن '+unsent+' حساب لم تُرسل له الرسالة؟ سيتم السماح بإرساله عند ضغط زر الدفعة التالية.'))return;
+   save.disabled=true;
+   try{await saveInterruptedReview(batch.id,chosen);await openInterruptedReview();}
+   catch{message.textContent='تعذّر حفظ المراجعة أو تغيّرت البيانات. راجع الحالات قبل المحاولة التالية.';save.disabled=false;}
+  };
+ }catch{message.textContent='تعذّر مطابقة الدفعة بالكشف الحالي. لم نغيّر أي حالة.';}
+}
+async function saveInterruptedReview(id,choices){
+ if(shortcutBusy||activeImports||writing||!lastDecryptionPassword)throw Error('busy');
+ shortcutBusy=true;
+ let db;
+ try{
+  const batch=JSON.parse(localStorage.getItem(receiptPrefix+id)||'null');
+  if(!batch||batch.applied||batch.expires<Date.now())throw Error('invalid batch');
+  const rows=await recoveryRows(batch), byHash=new Map(rows.map(row=>[row.item.phoneHash,row]));
+  if(new Set(choices.map(c=>c.hash)).size!==choices.length)throw Error('duplicate choices');
+  const selected=choices.map(choice=>{
+   const entry=byHash.get(choice.hash);
+   if(!entry||!['sent','unsent'].includes(choice.status)||batch.reviewed?.[choice.hash])throw Error('invalid choice');
+   return {...entry,status:choice.status};
+  });
+  db=await openHandoffLog();
+  checkCurrent();
+  const identities=new Set(statementList(records).recipients.map(receiptIdentity));
+  if(activeImports||writing||selected.some(x=>!identities.has(receiptIdentity(x.row))))throw Error('changed data');
+  const stable=readSentObject(SENT_STABLE_KEY)||{};
+  if(selected.some(x=>x.status==='unsent'&&stable[x.item.stableId]===true))throw Error('already sent');
+  for(const entry of selected)if(entry.status==='sent')stable[entry.item.stableId]=true;
+  // Persist confirmed sends before releasing any retry locks. A failed write leaves retries blocked.
+  localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
+  await releaseHandoffs(db,selected.filter(x=>x.status==='unsent').map(x=>({key:x.key})));
+  batch.reviewed=batch.reviewed||{};
+  for(const entry of selected)batch.reviewed[entry.item.phoneHash]=entry.status;
+  if(batch.rows.every(row=>batch.reviewed[row.phoneHash]))batch.applied=true;
+  localStorage.setItem(receiptPrefix+id,JSON.stringify(batch));
+  render();showStatus('انحفظت الحالات المؤكدة. زر الدفعة التالية يرسل حتى 10 حسابات غير مرسلة ومسموح بإعادتها، مع بقاء الاستثناءات.');
+ }finally{db?.close();shortcutBusy=false;}
+}
 function initReceiptUI(){
+ document.getElementById('reviewInterrupted').addEventListener('click',openInterruptedReview);
+ document.getElementById('sendStatements').textContent='إرسال الدفعة التالية — حتى 10 (بدون جكوار)';
  document.getElementById('openReceipt').addEventListener('click',()=>{
   receiptNotice('الصق نتيجة الاختصار ثم اضغط «تثبيت النتيجة».');
   document.getElementById('receiptInput').focus();
  });
- document.getElementById('applyReceipt').addEventListener('click',()=>{
+ document.getElementById('applyReceipt').addEventListener('click',async()=>{
   try{
    const text=document.getElementById('receiptInput').value.trim();
+   if(text.startsWith('ALLUBAB-PARTIAL-V1')){await importProgressLog(text);return;}
    if(text)rememberReceipt(JSON.parse(text));
    if(!returnedReceipt){receiptNotice('الصق نتيجة الاختصار أولاً.');return;}
    applyReturnedReceipt();
@@ -1383,4 +1542,5 @@ shortcutEl('reopenShortcut').addEventListener('click',()=>{
 
 </script>
 </body></html>
+
 
