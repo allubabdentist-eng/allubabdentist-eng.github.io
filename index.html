@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-app-version="40">
+<html lang="ar" dir="rtl" data-app-version="41">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -81,6 +81,14 @@
 .ledger summary{cursor:pointer;color:#80e7df;padding:8px 0}
 #ledgerNotice{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#b0f5d8;color:#072822;padding:13px 18px;border-radius:12px;z-index:30;pointer-events:none;box-shadow:0 5px 22px #0008}
 #openLedger{font-size:15px;color:#83f0bd;min-height:44px}
+#batchResult{margin:0 0 14px;line-height:1.6}
+#batchResult p{margin:5px 0 10px;font-size:14px}
+#batchResult button,#openReceipt,#copyReceipt,#allowBatchRetry{min-height:44px;font-size:15px}
+#batchResult button,#allowBatchRetry{width:100%;margin:4px 0}
+#readProgress,#copyReceipt{background:#72efba;color:#052c22;font-weight:700}
+#confirmBatch{color:#86f7c9;border-color:#42967c}
+#allowBatchRetry{color:#ffd6a0;border-color:#976c40}
+#receiptInput,#batchResult{scroll-margin-top:145px}
 </style>
 </head>
 <body>
@@ -127,6 +135,12 @@
   <span class="pill shownpill" id="shownCount">المعروض: 0</span><span class="pill latepill" id="lateCount">🔴 بدون تسديد شهر: 0</span>
  </div>
  <input id="q" class="search" placeholder="ابحث باسم الزبون أو الرقم..." autocomplete="off">
+ <section id="batchResult" class="debts-import" aria-labelledby="batchTitle" hidden>
+  <strong id="batchTitle"></strong>
+  <p id="batchHint" role="status"></p>
+  <button id="readProgress" class="toolbtn" type="button">استلام نتيجة الإرسال من الحافظة</button>
+  <button id="confirmBatch" class="toolbtn" type="button" hidden></button>
+ </section>
  <div class="toolbar"><button id="openLedger" type="button" class="toolbtn">سجل التسديدات</button><button id="sendStatements" class="toolbtn" type="button" style="background:#42e6e1;color:#081719;font-weight:750">إرسال الديون للجميع (بدون جكوار)</button><button id="openReceipt" class="toolbtn" type="button">استلام نتيجة الإرسال</button>
  <button type="button" id="shortcutSettings" class="toolbtn">إعداد واتساب الآيفون</button><button id="jagBtn" class="toolbtn">جكوار (79)</button><button id="usdBtn" class="toolbtn" type="button">حسابات الدولار ($)</button><button id="lateBtn" class="toolbtn" type="button">🔴 بدون تسديد شهر</button><button id="unsentFilter" class="toolbtn" type="button">غير المرسل فقط</button><button id="resetSent" class="toolbtn" type="button" style="border-color:#955555;color:#ffb7b7">تصحيح علامات الإرسال</button><button id="undoReset" class="toolbtn" type="button">تراجع عن التصحيح</button><button id="clearSearch" class="toolbtn">مسح البحث</button><button id="lockBtn" class="toolbtn">قفل الصفحة</button></div>
  <details id="bulkExclusions" hidden>
@@ -135,7 +149,8 @@
  </details>
  <button id="reviewInterrupted" class="toolbtn" type="button">مراجعة إرسال متوقف</button>
  <details class="debts-import shortcut-setup">
-  <summary>حفظ التقدم إذا توقف واتساب — تحديث 40</summary>
+  <summary>تأشير الإرسال وحفظ التقدم — تحديث 41</summary>
+  <p>إذا رجعت نتيجة الاختصار للتطبيق، يتأشّر كل حساب مطابق تلقائياً. إذا بقيت الدفعة معلّقة، ارجع لنفس الأيقونة واضغط «استلام نتيجة الإرسال من الحافظة» واسمح باللصق. إذا تأكدت من كل الرسائل بواتساب، تگدر تأشّر الدفعة سوا. إذا توقف الإرسال بنص الدفعة، راجع الباقي من «مراجعة إرسال متوقف».</p>
   <p>عدّل الاختصار مرة واحدة. بعد كل Send Message ناجح، وقبل Text القديم، أضف هذه الإجراءات بالترتيب:</p>
   <ol>
    <li><bdi>Add to Variable</bdi>: أضف <bdi>Repeat Item</bdi> إلى متغير اسمه <bdi>SentPhones</bdi>.</li>
@@ -146,7 +161,7 @@ ALLUBAB-SENT
 [Combined Text]</pre>السطران بين الأقواس متغيرات زرقاء، لا تكتب أسماءها كنص. اختر Combined Text من الإجراء السابق.</li>
    <li><bdi>Copy to Clipboard</bdi>: انسخ ناتج Text الجديد. فعّل <bdi>Local Only</bdi> إن ظهر الخيار.</li>
   </ol>
-  <p>خلي Text القديم الذي يحتوي Repeat Item آخر إجراء داخل التكرار، وخلّي Stop and Output بعد End Repeat كما هو. إذا توقف الاختصار: ارجع مباشرة للتطبيق، افتح «استلام نتيجة الإرسال»، الصق وثبّت قبل أن تنسخ أي شيء آخر. هذا يسجل اكتمال إجراء الإرسال، وليس تأكيد التسليم.</p>
+  <p>خلي Text القديم الذي يحتوي Repeat Item آخر إجراء داخل التكرار، وخلّي Stop and Output بعد End Repeat كما هو. ارجع مباشرة للتطبيق واستلم النتيجة قبل أن تنسخ أي شيء آخر. التأشير يسجّل اكتمال إجراء الإرسال فقط. وصول الرسالة وقراءتها تراجعها بواتساب.</p>
   <p>السجل يتضمن مدخلات الدفعة وأرقام الإجراءات المكتملة، ويبقى في حافظة جهازك. التطبيق يطابقه بالدفعة قبل التأشير. إذا فشل أول إرسال فلن يوجد سجل تقدم لهذا التشغيل. الدفعات القديمة تحتاج مراجعة واتساب يدوياً.</p>
  </details>
  <section id="transferSetup" class="debts-import shortcut-setup" hidden aria-labelledby="transferTitle">
@@ -180,7 +195,7 @@ ALLUBAB-SENT
    <input id="shortcutCode" type="text" inputmode="numeric" dir="ltr" maxlength="4" autocomplete="off" placeholder="0000">
    <button class="toolbtn" type="button" id="verifyShortcut">تأكيد التجربة</button>
   </div>
-  <p>بعد اكتمال الاختصار ترجع نتيجته حتى يتأشّر كل حساب مطابق. إذا فتحت صفحة الرجوع في Safari وأنت تستخدم أيقونة التطبيق، انسخ النتيجة والصقها عبر «استلام نتيجة الإرسال» داخل الأيقونة. إذا توقف الاختصار بخطأ، راجع واتساب؛ ما نؤشّر الدفعة كاملة.</p>
+  <p>إذا فتحت صفحة الرجوع في Safari وأنت تستخدم أيقونة التطبيق، اضغط «نسخ نتيجة الاختصار» بصفحة الرجوع. ارجع للأيقونة واضغط «استلام نتيجة الإرسال» واسمح باللصق. إذا توقف الاختصار راجع الحالات المتبقية بواتساب.</p>
   <p>للتجربة ينفتح الاختصار بنص محلي. للقوائم الكبيرة يستخدم حافظة الآيفون، وقد تتزامن الحافظة ويا أجهزة Apple القريبة إذا مفعّل Handoff.</p>
  </section>
  <div id="shortcutRecovery" hidden><button id="reopenShortcut" class="toolbtn" type="button">فتح الاختصار إذا ما انفتح</button></div>
@@ -761,7 +776,7 @@ function saveState(st){
   localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
   if(SENT_KEY)localStorage.setItem(SENT_KEY,JSON.stringify(st));
  }catch(e){console.warn('Unable to save sent status',e);}
- updateCounts();
+ updateCounts();refreshBatchCard();
 }
 const transferLocalKey='allubab_transfer_account_v1';
 const transferEnvelope={"salt":"0vXYHKtS2wDWLlej3eqhEg==","iv":"i5nFIXIhLTc8b7GF","cipher":"bhI4Qv73TiKM0X5/UTIy0j6udFBp9kvggUKE0w=="};
@@ -895,6 +910,7 @@ function render(){
  box.querySelectorAll('.card').forEach(c=>{c.querySelector('.done').addEventListener('click',()=>toggle(c));const setup=c.querySelector('.setup-transfer');if(setup)setup.addEventListener('click',showTransferSetup);const a=c.querySelector('a.wa');if(a)a.addEventListener('click',remember);const copy=c.querySelector('button.copy');if(copy)copy.addEventListener('click',()=>copyMessage(copy));const p=c.querySelector('.paybtn');if(p)p.addEventListener('click',()=>recordPaid(c));});
  updateExclusionsView();
  filterCards();
+ refreshBatchCard();
 }
 async function copyMessage(btn){
  const r=records.find(x=>x.id===btn.dataset.copy);if(!r||!r.message)return;
@@ -920,7 +936,7 @@ async function unlock(pass,rememberPass){
   if(rememberPass)localStorage.setItem(REMEMBER_KEY,pass);else localStorage.removeItem(REMEMBER_KEY);
   document.getElementById('lockScreen').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
   document.getElementById('q').value=localStorage.getItem(QUERY_KEY)||'';render();showImportInfo();
-  applyReturnedReceipt();
+  resumeReceipts();
   if(location.hash==='#whatsapp-setup') openSetup();
   else if(location.hash==='#transfer' || (location.hash||'').startsWith('#transfer=')) showTransferSetup();
   else {
@@ -935,7 +951,7 @@ document.getElementById('q').addEventListener('input',filterCards);
 document.getElementById('jagBtn').addEventListener('click',()=>{onlyJaguar=!onlyJaguar;if(onlyJaguar){onlyLate=false;onlyDollar=false;document.getElementById('lateBtn').classList.remove('alert-active');document.getElementById('usdBtn').classList.remove('active');}document.getElementById('jagBtn').classList.toggle('active',onlyJaguar);filterCards();});
 document.getElementById('lateBtn').addEventListener('click',()=>{onlyLate=!onlyLate;if(onlyLate){onlyJaguar=false;onlyDollar=false;document.getElementById('jagBtn').classList.remove('active');document.getElementById('usdBtn').classList.remove('active');}document.getElementById('lateBtn').classList.toggle('alert-active',onlyLate);filterCards();});
 document.getElementById('usdBtn').addEventListener('click',()=>{onlyDollar=!onlyDollar;if(onlyDollar){onlyJaguar=false;onlyLate=false;document.getElementById('jagBtn').classList.remove('active');document.getElementById('lateBtn').classList.remove('alert-active');}document.getElementById('usdBtn').classList.toggle('active',onlyDollar);filterCards();});
-addEventListener('pageshow',()=>{if(records.length)render();});
+
 document.getElementById('importCustomers').addEventListener('click',()=>document.getElementById('customersExcel').click());
 document.getElementById('importSuppliers').addEventListener('click',()=>document.getElementById('suppliersExcel').click());
 document.getElementById('customersExcel').addEventListener('change',function(){const file=this.files?.[0];this.value='';doImport(file,'customer');});
@@ -1160,7 +1176,7 @@ function releaseHandoffs(db,rows) {
 }
 
 async function startStatementHandoff() {
- if (shortcutBusy || !lastDecryptionPassword) return;
+ if (shortcutBusy || applyingReceipt || !lastDecryptionPassword) return;
  if (unopenedShortcut?.batch) {showStatus('إذا ما انفتح الاختصار، اضغط «فتح الاختصار إذا ما انفتح».');return;}
  if (localStorage.getItem(shortcutReadyKey)!=='1'||localStorage.getItem(resultReadyKey)!=='1') {openSetup();showStatus('جرّب الربط مرة واحدة حتى نتأكد من رجوع نتيجة الإرسال.');return;}
  if(!transferNumber){showTransferSetup();return;}
@@ -1213,10 +1229,15 @@ async function startStatementHandoff() {
    await clipboardWrite;
   }
   if(!stillCurrent()) {
+   localStorage.removeItem(receiptPrefix+receiptBatch.id);
    await releaseHandoffs(db,fresh);
    showStatus('تغيّر الكشف أو تغيّرت الأسماء المستثناة أثناء التجهيز. راجع القائمة قبل الإرسال.');return;
   }
-  showStatus('الدفعة الحالية: '+fresh.length+' حسابات كحد أقصى 10. ثبّت النتيجة قبل الدفعة التالية. أرقام تحتاج مراجعة: '+skipped+'. إذا توقف الاختصار، الصق سجل التقدم قبل نسخ شيء آخر.');
+  showStatus('جهّزنا '+fresh.length+' حساب. إذا ما تأشّروا تلقائياً، استلم النتيجة من الحافظة قبل نسخ أي شي. أرقام تحتاج مراجعة '+skipped+'.');
+  if(!returnedReceipt){
+   byId('receiptInput').value='';
+   byId('receiptPanel').hidden=true;
+  }
   target.batch=true;
   target.current=stillCurrent;
   leaveForShortcut(target);
@@ -1231,6 +1252,7 @@ async function startStatementHandoff() {
   if(db) db.close();
   button.disabled=false;
   shortcutBusy=false;
+  refreshBatchCard();
  }
 }
 
@@ -1291,67 +1313,127 @@ function validateReceipt(input){
  if(input.status==='success')resultPhones(input.result);
  return {version:1,id:input.id,status:input.status,result:input.status==='success'?input.result:'',partial:input.partial===true};
 }
+const returnedKey='allubab_returned_receipt_v1';
 function rememberReceipt(receipt){
  returnedReceipt=validateReceipt(receipt);
- sessionStorage.setItem('allubab_returned_receipt_v1',JSON.stringify(returnedReceipt));
- document.getElementById('copyReceipt').hidden=false;
+ sessionStorage.setItem(returnedKey,JSON.stringify(returnedReceipt));
+ byId('copyReceipt').hidden=false;
 }
+function clearReceipt(receipt){
+ if(returnedReceipt!==receipt)return;
+ returnedReceipt=null;
+ sessionStorage.removeItem(returnedKey);
+ byId('copyReceipt').hidden=true;
+ const input=byId('receiptInput');
+ try{if(JSON.parse(input.value).id===receipt.id)input.value='';}catch{}
+}
+function receiptFeedback(message){
+ if(!lastDecryptionPassword||!byId('receiptPanel').hidden)receiptNotice(message);
+ if(lastDecryptionPassword)notifyPaid(message);
+}
+function receiptDone(receipt,message){
+ clearReceipt(receipt);
+ receiptFeedback(message);
+}
+// When the callback opens a second window sharing this device's storage,
+// stage only hashes that are already in this batch. No account changes while locked.
 async function applyReturnedReceipt(){
  if(!returnedReceipt||applyingReceipt)return;
- const receipt=returnedReceipt;
- let batch;
- try{batch=JSON.parse(localStorage.getItem(receiptPrefix+receipt.id)||'null');}catch{}
- if(!batch){receiptNotice('وصلت نتيجة الاختصار. إذا أرسلت من أيقونة التطبيق: انسخ النتيجة هنا، وافتح الأيقونة واضغط «استلام نتيجة الإرسال» والصقها.');return;}
- if(batch.applied){receiptNotice('هذه النتيجة مسجّلة سابقاً؛ ما غيّرنا أي علامة.');return;}
- if(batch.expires<Date.now()){receiptNotice('انتهت صلاحية هذه النتيجة. ما تأشّر أي حساب؛ راجع محادثات واتساب.');return;}
- if(receipt.status!=='success'){
-  receiptNotice('توقف الاختصار قبل اكتماله. ما تأشّر أي حساب تلقائياً. راجع الرسائل التي أُرسلت قبل التوقف ولا تعِد إرسال الدفعة كاملة.');return;
+ const receipt=returnedReceipt,key=receiptPrefix+receipt.id;
+ const batch=readSentObject(key);
+ if(!batch){
+  receiptNotice('إذا أرسلت من أيقونة التطبيق اضغط «نسخ نتيجة الاختصار» هنا، وارجع لنفس الأيقونة واضغط «استلام نتيجة الإرسال».');
+  return;
  }
- if(!lastDecryptionPassword){receiptNotice('وصلت نتيجة الاختصار. افتح التطبيق برمز الدخول حتى تتطابق النتيجة مع الحسابات.');return;}
- if(activeImports||writing){receiptNotice('انتظر اكتمال تحديث الكشف ثم اضغط «تثبيت النتيجة».');return;}
+ if(batch.applied){receiptDone(receipt,'هاي نتيجة قديمة مسجّلة. ما تغيّرت أي علامة.');return;}
+ if(batch.expires<=Date.now()){receiptDone(receipt,'انتهت صلاحية هذه النتيجة. راجع محادثات واتساب.');return;}
+ if(receipt.status!=='success'){
+  receiptDone(receipt,'توقف الاختصار. استلم سجل التقدم من الحافظة أو راجع الحسابات بواتساب قبل إكمال الدفعة.');return;
+ }
+ if(activeImports||writing||shortcutBusy){receiptNotice('انتظر اكتمال العمل الجاري ثم اضغط «تثبيت النتيجة».');return;}
  applyingReceipt=true;
  try{
-  const phones=resultPhones(receipt.result);
-  const hashes=await Promise.all(phones.map(receiptDigest));
-  const expected=new Map(batch.rows.map(row=>[row.phoneHash,row]));
-  if(hashes.some(hash=>!expected.has(hash)))throw Error('unknown recipient');
-  if(!receipt.partial&&hashes.length!==batch.rows.length)throw Error('incomplete success');
-  if(batch.kind==='test'){
-   if(hashes.length!==1||batch.rows.length!==1)throw Error('test mismatch');
+  const hashes=await Promise.all(resultPhones(receipt.result).map(receiptDigest));
+  const latest=readSentObject(key);
+  if(!latest||latest.id!==receipt.id||latest.applied||latest.expires<=Date.now()||
+     hashes.some(hash=>!latest.rows.some(row=>row.phoneHash===hash)))throw Error('unmatched receipt');
+  if(latest.kind==='test'){
    const pending=JSON.parse(sessionStorage.getItem(testKey)||'null');
-   if(!pending||pending.receiptId!==batch.id||pending.expires<Date.now())throw Error('test expired');
+   if(!lastDecryptionPassword||!pending||pending.receiptId!==latest.id){
+    receiptNotice('رجعت نتيجة التجربة. انسخها وافتح «استلام نتيجة الإرسال» من نفس المكان اللي بدأت بيه التجربة.');return;
+   }
+   if(hashes.length!==1||latest.rows.length!==1||pending.expires<Date.now())throw Error('invalid test');
    pending.resultReturned=true;
    sessionStorage.setItem(testKey,JSON.stringify(pending));
+   localStorage.setItem(key,JSON.stringify({...latest,applied:true}));
    openSetup();
-   receiptNotice('رجعت نتيجة التجربة وربطناها برقمك. اكتب رمز الواتساب واضغط «تأكيد التجربة».');
-  }else{
-   checkCurrent();
-   const snapshot=localStorage.getItem(MANUAL_KEY);
-   const current=statementList(records).recipients;
-   const eligible=new Map(await Promise.all(current.map(async row=>[await receiptDigest(receiptIdentity(row)),row])));
-   if(activeImports||writing||snapshot!==localStorage.getItem(MANUAL_KEY))throw Error('changed data');
-   const matched=hashes.map(hash=>expected.get(hash)).filter(row=>eligible.has(row.identityHash));
-   // Recheck exclusions after asynchronous hashing and before the synchronous write.
-   const currentIdentities=new Set(statementList(records).recipients.map(receiptIdentity));
-   const accepted=matched.filter(row=>currentIdentities.has(receiptIdentity(eligible.get(row.identityHash))));
-   const stable=readSentObject(SENT_STABLE_KEY)||{};
-   if(stable['receipt|'+batch.id]===true){receiptNotice('هذه النتيجة مثبتة سابقاً.');return;}
-   for(const row of accepted)stable[row.stableId]=true;
-   if(!receipt.partial)stable['receipt|'+batch.id]=true;
-   localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
-   render();
-   receiptNotice('تم تأشير '+accepted.length+' حساب من نتيجة الاختصار. '+(hashes.length-accepted.length)+' حساب تغيّر أو استُثني ولم نؤشّره. هذه علامة اكتمال إجراء الإرسال، وليست تأكيد وصول أو قراءة الرسالة.');
+   receiptDone(receipt,'رجعت نتيجة التجربة وربطناها برقمك. اكتب رمز الواتساب واضغط «تأكيد التجربة».');
+   return;
   }
-  if(receipt.partial){
-   batch.completedHashes=[...new Set([...(batch.completedHashes||[]),...hashes])];
-   localStorage.setItem(receiptPrefix+batch.id,JSON.stringify(batch));
-   receiptNotice('انحفظ تقدم الاختصار: '+hashes.length+' إجراء إرسال مكتمل. الحسابات المطابقة تأشّرت. راجع «مراجعة إرسال متوقف»؛ لا نعتبر بقية الدفعة غير مرسلة تلقائياً.');
-  }else localStorage.setItem(receiptPrefix+batch.id,JSON.stringify(batch.kind==='test'?{...batch,applied:true}:{id:batch.id,applied:true,expires:batch.expires}));
-  sessionStorage.removeItem('allubab_returned_receipt_v1');
-  returnedReceipt=null;
-  document.getElementById('copyReceipt').hidden=true;
- }catch(e){receiptNotice('تعذّر مطابقة أو حفظ النتيجة. ما راح نؤشّر بقية الحسابات بالتخمين. تأكد من النتيجة والكشف ثم جرّب تثبيتها مرة ثانية.');}
- finally{applyingReceipt=false;}
+  if(latest.kind!=='batch')throw Error('not a statement');
+  if(!lastDecryptionPassword||byId('app').classList.contains('hidden')){
+   latest.returnedHashes=[...new Set([...(latest.returnedHashes||[]),...hashes])];
+   localStorage.setItem(key,JSON.stringify(latest));
+   clearReceipt(receipt);
+   receiptNotice('وصلت النتيجة. افتح تطبيق الديون حتى نطابقها ويا الحسابات.');
+   return;
+  }
+  await applyMatchedPhones(latest,hashes);
+  clearReceipt(receipt);
+ }catch{
+  if(readSentObject(key)?.applied){receiptDone(receipt,'انحفظت النتيجة سابقاً.');return;}
+  receiptFeedback('ما كدرنا نطابق النتيجة أو نحفظها. راجع «مراجعة إرسال متوقف» قبل ما تكمّل.');
+ }finally{applyingReceipt=false;}
+}
+async function applyMatchedPhones(batch,hashes){
+ const key=receiptPrefix+batch.id,original=JSON.stringify(batch);
+ const received=new Set([...(batch.returnedHashes||[]),...hashes]);
+ const expected=new Set(batch.rows.map(r=>r.phoneHash));
+ if(!received.size||batch.kind!=='batch'||batch.applied||expected.size!==batch.rows.length||
+    [...received].some(hash=>!expected.has(hash)))throw Error('invalid phones');
+ const rows=await recoveryRows(batch);
+ checkCurrent();
+ if(!lastDecryptionPassword||shortcutBusy||activeImports||writing||batch.expires<=Date.now()||
+    localStorage.getItem(key)!==original)throw Error('changed batch');
+ const stable=readSentObject(SENT_STABLE_KEY)||{};
+ if(stable['receipt|'+batch.id])throw Error('already applied');
+ const eligible=new Set(statementList(records).recipients.map(receiptIdentity));
+ const completed=new Set(batch.completedHashes||[]);
+ let added=0;
+ batch.reviewed=batch.reviewed||{};
+ for(const {item,row} of rows){
+  const hash=item.phoneHash;
+  if(!received.has(hash)||completed.has(hash)||batch.reviewed[hash]||
+     !eligible.has(receiptIdentity(row))||item.stableId!=='account|customer|'+row.account)continue;
+  if(stable[item.stableId]!==true)added++;
+  stable[item.stableId]=true;
+  completed.add(hash);
+  batch.reviewed[hash]='sent';
+ }
+ const left=batch.rows.filter(r=>!batch.reviewed[r.phoneHash]&&!completed.has(r.phoneHash)).length;
+ if(!left)stable['receipt|'+batch.id]=true;
+ batch.completedHashes=[...completed];
+ delete batch.returnedHashes;
+ const next=left?batch:{id:batch.id,applied:true,expires:batch.expires,payloadHash:batch.payloadHash};
+ localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
+ localStorage.setItem(key,JSON.stringify(next));
+ userLeftPage();
+ render();
+ receiptFeedback('تأشّر '+added+' حساب جديد من نتيجة الاختصار.'+(left?' باقي '+left+' من هالدفعة للمراجعة. راجع «مراجعة إرسال متوقف».':' اكتمل تسجيل الدفعة ✓'));
+}
+async function resumeReceipts(){
+ if(!lastDecryptionPassword||byId('app').classList.contains('hidden')||applyingReceipt||shortcutBusy||activeImports||writing||document.hidden)return;
+ if(returnedReceipt&&localStorage.getItem(receiptPrefix+returnedReceipt.id)){
+  await applyReturnedReceipt();
+ }
+ if(applyingReceipt||shortcutBusy)return;
+ applyingReceipt=true;
+ try{
+  for(const batch of pendingReceiptBatches()){
+   if(batch.returnedHashes?.length)await applyMatchedPhones(batch,[]);
+  }
+ }catch{showStatus('راجع نتيجة الاختصار في «مراجعة إرسال متوقف».');}
+ finally{applyingReceipt=false;refreshBatchCard();}
 }
 async function payloadDigest(payload){
  if(!payload||Array.isArray(payload)||typeof payload!=='object')throw Error('invalid payload');
@@ -1380,7 +1462,7 @@ function pendingReceiptBatches(includeTest=false){
 }
 async function parseProgressLog(text){
  if(typeof text!=='string'||text.length>3000000)throw Error('invalid progress');
- const normalized=text.replace(/\r\n/g,'\n').trim();
+ const normalized=text.replace(/\r\n?/g,'\n').trim();
  const header='ALLUBAB-PARTIAL-V1\n',separator='\nALLUBAB-SENT\n';
  if(!normalized.startsWith(header))throw Error('invalid progress header');
  const split=normalized.lastIndexOf(separator);
@@ -1398,7 +1480,16 @@ async function importProgressLog(text){
   const log=await parseProgressLog(text);
   // Dictionary iteration order may vary on iOS. Bind the exact payload and validate membership, without inferring any unattempted recipients.
   const matches=pendingReceiptBatches(true).filter(b=>b.payloadHash===log.payloadHash&&log.hashes.length<=b.rows.length&&log.hashes.every(hash=>b.rows.some(row=>row.phoneHash===hash)));
-  if(matches.length!==1){receiptNotice('السجل لا يطابق دفعة واحدة محفوظة على هذا الجهاز. ما تأشّر أي حساب. لا تلصق أرقاماً وحدها؛ يلزم سجل الاختصار الكامل ومن نفس التشغيل.');return;}
+  // Progress logs from the installed shortcut have no batch ID. A repeated payload needs
+  // the ID-bound return URL or an explicit WhatsApp review, never a guessed match.
+  let repeated=false;
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(!key?.startsWith(receiptPrefix))continue;
+   const past=readSentObject(key);
+   if(past?.applied&&past.kind!=='test'&&past.payloadHash===log.payloadHash&&past.expires>Date.now()){repeated=true;break;}
+  }
+  if(repeated||matches.length!==1){receiptFeedback('السجل لا يطابق دفعة واحدة محفوظة على هذا الجهاز. ما تأشّر أي حساب. لا تلصق أرقاماً وحدها؛ يلزم سجل الاختصار الكامل ومن نفس التشغيل.');return;}
   if(matches[0].kind==='test'){
    const pending=JSON.parse(sessionStorage.getItem(testKey)||'null');
    if(!pending||pending.receiptId!==matches[0].id||pending.expires<Date.now()||log.hashes.length!==1)throw Error('test progress mismatch');
@@ -1406,9 +1497,10 @@ async function importProgressLog(text){
    sessionStorage.setItem(testKey,JSON.stringify(pending));
    openSetup();receiptNotice('نجح حفظ سجل التجربة ومطابقته برقمك. اكتب رمز الواتساب في إعداد الاختصار واضغط «تأكيد التجربة». لم تُرسل أي رسالة للزبائن من هذه التجربة.');return;
   }
+  if(applyingReceipt||shortcutBusy)throw Error('busy');
   rememberReceipt({version:1,id:matches[0].id,status:'success',result:log.phones.join('\n'),partial:true});
   await applyReturnedReceipt();
- }catch{receiptNotice('سجل التقدم ناقص أو غير صالح. ما تأشّر أي حساب. استخدم «مراجعة إرسال متوقف» للحسابات التي تحققت منها بواتساب.');}
+ }catch{receiptFeedback('سجل التقدم ناقص أو غير صالح. ما تأشّر أي حساب. استخدم «مراجعة إرسال متوقف» للحسابات التي تحققت منها بواتساب.');}
 }
 async function recoveryRows(batch){
  checkCurrent();
@@ -1425,7 +1517,7 @@ async function openInterruptedReview(){
  sheet.replaceChildren();sheet.scrollTop=0;
  const heading=document.createElement('h2');heading.textContent='مراجعة إرسال متوقف';sheet.append(heading);
  const close=document.createElement('button');close.textContent='إغلاق';close.className='toolbtn';close.onclick=()=>sheet.close();sheet.append(close);
- const help=document.createElement('p');help.className='hint';help.textContent='أولاً الصق سجل التقدم إن كان موجوداً. للدفعة القديمة، راجع محادثات واتساب وحدّد حالة الحسابات التي تأكدت منها فقط. «غير معروف» يبقى محجوزاً إلا إذا سمحت بإعادة الإرسال أدناه. لا تختَر «لم يُرسل» اعتماداً على عدّاد التطبيق.';sheet.append(help);
+ const help=document.createElement('p');help.className='hint';help.textContent='إذا عندك سجل الاختصار، استلمه من الحافظة أولاً. إذا تأكدت من إرسال الكل بواتساب، أكّد الدفعة سوا. إذا أرسلت لجزء منهم، حدّد اللي متأكد منهم فقط. «غير معروف» يبقى محجوزاً.';sheet.append(help);
  const message=document.createElement('p');message.setAttribute('role','status');sheet.append(message);
  if(!sheet.open)sheet.showModal();
  if(!lastDecryptionPassword||activeImports||writing||shortcutBusy){message.textContent='افتح التطبيق وانتظر اكتمال العمل الجاري أولاً.';return;}
@@ -1451,11 +1543,11 @@ async function openInterruptedReview(){
   const save=document.createElement('button');save.className='primary';save.textContent='حفظ الحالات المؤكدة وإتاحة غير المرسل';sheet.append(save);
   const retryable=choices.filter(c=>!c.select.disabled&&!batch.completedHashes?.includes(c.item.phoneHash));
   if(retryable.length){
-   const retry=document.createElement('button');retry.type='button';retry.id='allowBatchRetry';retry.className='primary';
+   const retry=document.createElement('button');retry.type='button';retry.id='allowBatchRetry';retry.className='toolbtn';
    retry.textContent='إتاحة إعادة الإرسال للمعلّقين ('+retryable.length+')';
    const note=document.createElement('p');note.className='hint';
    note.textContent='للدفعة المعروضة فقط. قد تتكرر الرسالة لمن استلمها سابقاً. تبقى الاستثناءات وعلامات الإرسال المؤكدة محفوظة. الإتاحة وحدها لا ترسل رسائل.';
-   message.after(retry,note);
+   sheet.append(retry,note);
    retry.onclick=async()=>{
     if(choices.some(c=>!c.select.disabled&&c.select.value!=='unknown')){
      message.textContent='احفظ تعديلاتك الفردية أولاً بالزر أسفل القائمة أو أعد فتح المراجعة.';return;
@@ -1472,6 +1564,17 @@ async function openInterruptedReview(){
     }
    };
   }
+  if(rows.length===batch.rows.length&&batch.rows.length<=10&&canConfirmBatch(batch,sent)){
+   const mark=document.createElement('button');mark.type='button';mark.className='primary';mark.id='confirmReviewedBatch';
+   mark.textContent=confirmLabel(batch);
+   message.after(mark);
+   mark.onclick=()=>{
+    if(choices.some(c=>c.select.value!=='unknown')){
+     message.textContent='احفظ اختياراتك الفردية من أسفل القائمة أو أعد فتح المراجعة.';return;
+    }
+    return confirmWholeBatch(batch,mark,sheet,message);
+   };
+  }
   save.onclick=async()=>{
    const chosen=choices.filter(c=>c.select.value!=='unknown').map(c=>({hash:c.item.phoneHash,status:c.select.value}));
    if(!chosen.length){message.textContent='حدّد فقط الحالات التي تحققت منها في واتساب.';return;}
@@ -1483,13 +1586,13 @@ async function openInterruptedReview(){
   };
  }catch{message.textContent='تعذّر مطابقة الدفعة بالكشف الحالي. لم نغيّر أي حالة.';}
 }
-async function saveInterruptedReview(id,choices){
+async function saveInterruptedReview(id,choices,wholeSnapshot=null){
  if(shortcutBusy||applyingReceipt||activeImports||writing||!lastDecryptionPassword)throw Error('busy');
  shortcutBusy=true;
  let db;
  try{
   const batch=JSON.parse(localStorage.getItem(receiptPrefix+id)||'null');
-  if(!batch||batch.applied||batch.expires<Date.now())throw Error('invalid batch');
+  if(!batch||batch.id!==id||batch.kind!=='batch'||batch.applied||batch.expires<=Date.now())throw Error('invalid batch');
   const rows=await recoveryRows(batch), byHash=new Map(rows.map(row=>[row.item.phoneHash,row]));
   if(new Set(choices.map(c=>c.hash)).size!==choices.length)throw Error('duplicate choices');
   const selected=choices.map(choice=>{
@@ -1497,11 +1600,15 @@ async function saveInterruptedReview(id,choices){
    if(!entry||!['sent','unsent','retry'].includes(choice.status)||batch.reviewed?.[choice.hash])throw Error('invalid choice');
    return {...entry,status:choice.status};
   });
-  db=await openHandoffLog();
+  if(selected.some(x=>x.status!=='sent'))db=await openHandoffLog();
   checkCurrent();
   const identities=new Set(statementList(records).recipients.map(receiptIdentity));
   if(activeImports||writing||selected.some(x=>!identities.has(receiptIdentity(x.row))))throw Error('changed data');
   const stable=readSentObject(SENT_STABLE_KEY)||{};
+  if(localStorage.getItem(receiptPrefix+id)!==JSON.stringify(batch)||batch.expires<=Date.now()||applyingReceipt||
+     stable['receipt|'+id]||selected.some(x=>x.item.stableId!=='account|customer|'+x.row.account))throw Error('changed review');
+  if(wholeSnapshot&&(wholeSnapshot!==JSON.stringify(batch)||!canConfirmBatch(batch,stable)||
+     selected.length!==batch.rows.length||selected.some(x=>x.status!=='sent')))throw Error('changed confirmation');
   if(selected.some(x=>x.status==='retry')){
    // Release the original handoff only. Never label an unknown delivery as unsent.
    const key=receiptPrefix+id, original=JSON.stringify(batch);
@@ -1524,34 +1631,123 @@ async function saveInterruptedReview(id,choices){
   for(const entry of selected)if(entry.status==='sent')stable[entry.item.stableId]=true;
   // Persist confirmed sends before releasing any retry locks. A failed write leaves retries blocked.
   localStorage.setItem(SENT_STABLE_KEY,JSON.stringify(stable));
-  await releaseHandoffs(db,selected.filter(x=>x.status==='unsent').map(x=>({key:x.key})));
+  const unsent=selected.filter(x=>x.status==='unsent');
+  if(unsent.length)await releaseHandoffs(db,unsent);
   batch.reviewed=batch.reviewed||{};
   for(const entry of selected)batch.reviewed[entry.item.phoneHash]=entry.status;
-  if(batch.rows.every(row=>batch.reviewed[row.phoneHash]))batch.applied=true;
+  if(batch.rows.every(row=>batch.reviewed[row.phoneHash]||batch.completedHashes?.includes(row.phoneHash)))batch.applied=true;
   localStorage.setItem(receiptPrefix+id,JSON.stringify(batch));
   render();showStatus('انحفظت الحالات المؤكدة. زر الدفعة التالية يرسل حتى 10 حسابات غير مرسلة ومسموح بإعادتها، مع بقاء الاستثناءات.');
- }finally{db?.close();shortcutBusy=false;}
+ }finally{db?.close();shortcutBusy=false;refreshBatchCard();}
+}
+// A clipboard read can display the iPhone paste prompt. Never read on focus or on a timer.
+function promptReceiptPaste(){
+ receiptNotice('الصق نتيجة الاختصار هنا. إذا ما عندك النتيجة، افتح «مراجعة إرسال متوقف» من نفس أيقونة التطبيق.');
+ const input=byId('receiptInput');
+ input.focus();input.select();
+}
+async function useReceiptText(value,fromClipboard=false){
+ const text=value.trim();
+ if(shortcutBusy||applyingReceipt||activeImports||writing){receiptFeedback('انتظر اكتمال العملية الحالية وجرب مرة ثانية.');return;}
+ if(text.startsWith('ALLUBAB-PARTIAL-V1')){
+  await importProgressLog(text);
+  if(byId('receiptInput').value.trim()===text)byId('receiptInput').value='';
+  return;
+ }
+ if(!text&&!fromClipboard&&returnedReceipt){await applyReturnedReceipt();return;}
+ try{
+  const receipt=validateReceipt(JSON.parse(text));
+  if(!localStorage.getItem(receiptPrefix+receipt.id)){
+   receiptFeedback('النتيجة ما تخص دفعة محفوظة هنا. ارجع لنفس الأيقونة اللي أرسلت منها.');return;
+  }
+  rememberReceipt(receipt);
+  await applyReturnedReceipt();
+ }catch{
+  if(fromClipboard)promptReceiptPaste();
+  receiptFeedback('ما لكيت نتيجة صالحة. إذا تأكدت من الرسائل بواتساب، استخدم زر تأكيد الدفعة. لا تعيد الإرسال.');
+ }
+}
+async function readProgress(){
+ if(!lastDecryptionPassword||shortcutBusy||applyingReceipt)return;
+ let value;
+ try{value=await navigator.clipboard.readText();}
+ catch{promptReceiptPaste();return;}
+ await useReceiptText(value,true);
+}
+function batchTime(batch){
+ return new Date(batch.created||batch.expires-86400000).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function canConfirmBatch(batch,sent){
+ return batch?.kind==='batch'&&!batch.applied&&batch.expires>Date.now()&&batch.rows.length>0&&batch.rows.length<=10&&
+  !batch.returnedHashes?.length&&!batch.completedHashes?.length&&!sent['receipt|'+batch.id]&&
+  batch.rows.every(r=>!batch.reviewed?.[r.phoneHash]&&sent[r.stableId]!==true)&&
+  new Set(batch.rows.map(r=>r.stableId)).size===batch.rows.length;
+}
+function confirmLabel(batch){return 'تأكيد إرسال الدفعة ('+batch.rows.length+') ✓';}
+function refreshBatchCard(){
+ const panel=byId('batchResult'),button=byId('confirmBatch');
+ try{
+  const batch=lastDecryptionPassword&&pendingReceiptBatches().at(-1);
+  panel.hidden=!batch;
+  if(!batch)return;
+  const stable=readSentObject(SENT_STABLE_KEY)||{};
+  const left=batch.rows.filter(r=>!batch.reviewed?.[r.phoneHash]&&stable[r.stableId]!==true).length;
+  byId('batchTitle').textContent='دفعة '+batchTime(batch)+' · '+left+' من '+batch.rows.length+' بانتظار التأشير';
+  button.hidden=!canConfirmBatch(batch,stable);
+  byId('batchHint').textContent=button.hidden?'استلم سجل الاختصار أو راجع الباقي من «مراجعة إرسال متوقف».':'استلم سجل الاختصار قبل ما تنسخ أي شي. إذا ما عندك السجل وتأكدت من إرسال الكل بواتساب، أكّد الدفعة بدون إعادة الإرسال.';
+  button.textContent=confirmLabel(batch);
+  button.onclick=()=>confirmWholeBatch(batch,button);
+ }catch{panel.hidden=true;}
+}
+async function confirmWholeBatch(batch,button,sheet=null,message=null){
+ if(button.disabled||shortcutBusy||applyingReceipt)return;
+ button.disabled=true;
+ try{
+  const original=JSON.stringify(batch),key=receiptPrefix+batch.id;
+  const rows=await recoveryRows(batch);
+  const names=rows.map(x=>records.find(r=>stableSentId(r)===x.item.stableId)?.name);
+  if(rows.length!==batch.rows.length||names.some(n=>!n)||localStorage.getItem(key)!==original||
+     !canConfirmBatch(batch,readSentObject(SENT_STABLE_KEY)||{})||(!sheet&&pendingReceiptBatches().at(-1)?.id!==batch.id))throw Error('stale');
+  if(!confirm('راجعت واتساب وتأكدت إن الرسائل انرسلت لكل حسابات دفعة '+batchTime(batch)+'؟\n\n'+names.join('\n')+'\n\nراح نأشّر «تم الإرسال» لـ '+rows.length+' حساب بدون إرسال أي رسالة. إذا ناقص أحد، اختَر إلغاء.'))return;
+  await saveInterruptedReview(batch.id,rows.map(x=>({hash:x.item.phoneHash,status:'sent'})),original);
+  sheet?.close();
+  userLeftPage();
+  notifyPaid('انحفظت علامة «تم الإرسال» لـ '+rows.length+' حساب ✓ ما انرسلت أي رسالة جديدة.');
+ }catch{
+  const warning='الدفعة تغيّرت أو تعذّر حفظها. راجع الحالات من «مراجعة إرسال متوقف».';
+  if(message)message.textContent=warning;
+  else notifyPaid(warning);
+ }finally{button.disabled=false;refreshBatchCard();}
 }
 function initReceiptUI(){
  document.getElementById('reviewInterrupted').addEventListener('click',openInterruptedReview);
  document.getElementById('sendStatements').textContent='إرسال الدفعة التالية — حتى 10 (بدون جكوار)';
- document.getElementById('openReceipt').addEventListener('click',()=>{
-  receiptNotice('الصق نتيجة الاختصار ثم اضغط «تثبيت النتيجة».');
-  document.getElementById('receiptInput').focus();
+ document.getElementById('openReceipt').addEventListener('click',readProgress);
+ byId('readProgress').addEventListener('click',readProgress);
+ byId('applyReceipt').addEventListener('click',()=>useReceiptText(byId('receiptInput').value));
+ byId('receiptInput').addEventListener('paste',event=>{
+  if(!lastDecryptionPassword)return;
+  const text=event.clipboardData?.getData('text/plain')?.trim();
+  if(!text||(!text.startsWith('ALLUBAB-PARTIAL-V1')&&!text.startsWith('{')))return;
+  event.preventDefault();
+  useReceiptText(text);
  });
- document.getElementById('applyReceipt').addEventListener('click',async()=>{
-  try{
-   const text=document.getElementById('receiptInput').value.trim();
-   if(text.startsWith('ALLUBAB-PARTIAL-V1')){await importProgressLog(text);return;}
-   if(text)rememberReceipt(JSON.parse(text));
-   if(!returnedReceipt){receiptNotice('الصق نتيجة الاختصار أولاً.');return;}
-   applyReturnedReceipt();
-  }catch{receiptNotice('النص مو نتيجة صالحة. انسخها من زر «نسخ نتيجة الاختصار» في صفحة الرجوع.');}
+ const onReturn=()=>{
+  if(!lastDecryptionPassword||document.hidden)return;
+  if(!shortcutBusy&&!writing&&!activeImports&&sameDeviceData())render();
+  resumeReceipts();
+ };
+ window.addEventListener('pageshow',onReturn);
+ document.addEventListener('visibilitychange',onReturn);
+ window.addEventListener('storage',event=>{
+  if(!lastDecryptionPassword||document.hidden)return;
+  if(event.key===SENT_STABLE_KEY)render();
+  if(event.key?.startsWith(receiptPrefix))resumeReceipts();
  });
  document.getElementById('copyReceipt').addEventListener('click',async()=>{
   if(!returnedReceipt)return;
   const text=JSON.stringify(returnedReceipt);
-  try{await navigator.clipboard.writeText(text);receiptNotice('اننسخت النتيجة. افتح أيقونة تطبيق الديون، ثم «استلام نتيجة الإرسال»، والصق وثبّت.');}
+  try{await navigator.clipboard.writeText(text);receiptNotice('اننسخت النتيجة. افتح أيقونة تطبيق الديون واضغط «استلام نتيجة الإرسال» واسمح باللصق.');}
   catch{const input=document.getElementById('receiptInput');input.value=text;input.focus();input.select();receiptNotice('اضغط مطوّلاً على النص وانسخه، ثم الصقه داخل تطبيق الديون.');}
  });
  try{
@@ -1561,7 +1757,7 @@ function initReceiptUI(){
    history.replaceState(null,'',location.pathname);
    rememberReceipt(incoming);
   }else{
-   const saved=sessionStorage.getItem('allubab_returned_receipt_v1');
+   const saved=sessionStorage.getItem(returnedKey);
    if(saved)rememberReceipt(JSON.parse(saved));
   }
   if(returnedReceipt)applyReturnedReceipt();
